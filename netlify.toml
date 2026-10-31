@@ -1,0 +1,9 @@
+# 只發佈上傳版儀表板；純靜態，不需要 build
+[build]
+  publish = "dashboard/upload"
+  command = ""
+
+# 全站密碼（Basic Auth）由 Edge Function 處理，帳密放在 Netlify 環境變數
+[[edge_functions]]
+  path = "/*"
+  function = "auth"
