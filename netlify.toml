@@ -1,6 +1,6 @@
-# 只發佈上傳版儀表板；純靜態，不需要 build
+# 同期版分支：發佈 dashboard/yoy；純靜態，不需要 build
 [build]
-  publish = "dashboard/upload"
+  publish = "dashboard/yoy"
   command = ""
 
 # 全站密碼（Basic Auth）由 Edge Function 處理，帳密放在 Netlify 環境變數
