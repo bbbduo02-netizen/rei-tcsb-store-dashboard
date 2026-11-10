@@ -286,7 +286,7 @@ details.more .inner{margin-top:12px;display:flex;flex-direction:column;gap:12px}
       <label class="drop" id="drop" for="fileIn">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20h2v-9.2l3.6 3.6 1.4-1.4-6-6-6 6 1.4 1.4 3.6-3.6zM4 4h16v2H4z"/></svg>
         <b>拖放 xlsx 到這裡，或點選檔案</b>
-        <span>可一次選多個，也可以分次加入<br>POS 交易明細、小分類銷售統計（今年／去年同期）、權責對照<br>新舊兩種匯出格式都可以</span>
+        <span>可一次選多個，也可以分次加入<br>POS 交易明細、小分類銷售統計（今年／去年同期）、權責對照（A／B 兩種格式）<br>新舊兩種匯出格式都可以</span>
         <input type="file" id="fileIn" accept=".xlsx,.csv" multiple>
       </label>
       <div class="flist">
@@ -643,6 +643,7 @@ function sniff(rows,name){
   const head=(rows[0]||[]).map(v=>String(v==null?'':v).trim());
   if(head.includes('交易序號')&&head.includes('銷貨金額')) return parsePOS(rows,head,name);
   if(head.includes('負責區域')&&head.includes('編號')) return parseResp(rows,head,name);
+  if(head.includes('代碼')&&head.includes('名稱')&&(head.includes('中分類')||head.includes('小分類'))) return parseRespB(rows,head,name);
   if(head.includes('小分類編號')&&head.includes('銷貨金額')) return parseCatB(rows,head,name);
   const top=rows.slice(0,8).map(r=>(r||[]).map(v=>String(v==null?'':v)).join(' '));
   if(top.some(s=>s.includes('依小分類'))) return parseCat(rows,name);
@@ -893,7 +894,7 @@ function renderYoy(){
   }
   body.hidden=false;need.hidden=true;
   const Y=D.yoy=computeYoy();
-  ownBtn.disabled=!Y.own; ownBtn.title=Y.own?'':'放入權責對照（編號、名稱、負責區域、門市簡稱）後可用';
+  ownBtn.disabled=!Y.own; ownBtn.title=Y.own?'':'放入權責對照（A：編號、名稱、負責區域；B：代碼、名稱、中分類／小分類）後可用';
   if(!Y.own&&yView==='own')yView='cls';
   document.querySelectorAll('[data-yv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.yv===yView));
   const T=Y.tot, diff=T.cur-T.prev, g=gpct(T.cur,T.prev);
@@ -960,18 +961,32 @@ document.querySelectorAll('[data-yv]').forEach(b=>b.onclick=()=>{if(b.disabled)r
 
 function parseResp(rows,head,name){
   const ix=k=>head.indexOf(k),I={c:ix('編號'),n:ix('名稱'),a:ix('負責區域'),s:ix('門市簡稱')};
-  if(Object.values(I).some(i=>i<0)) return {kind:'bad',status:'權責對照欄位不完整（需要編號、名稱、負責區域、門市簡稱）'};
+  if(I.c<0||I.n<0||I.a<0) return {kind:'bad',status:'權責對照欄位不完整（需要編號、名稱、負責區域）'};
   const T=v=>String(v==null?'':v).trim(); let c='',n='',st=''; const out=[],bad=[];
   for(let i=1;i<rows.length;i++){const r=rows[i]||[]; if(!r.some(v=>T(v)!==''))continue;
-    c=T(r[I.c])||c; n=T(r[I.n])||n; st=T(r[I.s])||st; const a=T(r[I.a]); const miss=[];
-    if(!c)miss.push('編號'); if(!n)miss.push('名稱'); if(!a)miss.push('負責區域'); if(!st)miss.push('門市簡稱');
+    c=T(r[I.c])||c; n=T(r[I.n])||n; if(I.s>=0)st=T(r[I.s])||st; const a=T(r[I.a]); const miss=[];
+    if(!c)miss.push('編號'); if(!n)miss.push('名稱'); if(!a)miss.push('負責區域');
     if(miss.length){bad.push(`第 ${i+1} 列缺${miss.join('、')}`);continue;}
     out.push({code:c,name:n,area:a,store:st});}
   if(bad.length) return {kind:'bad',status:`權責對照有空白欄位（${bad.slice(0,5).join('；')}${bad.length>5?`；另有 ${bad.length-5} 列`:''}），請修正後重新放入`};
   if(!out.length) return {kind:'bad',status:'權責對照沒有資料列'};
-  return {kind:'resp',data:out,info:respInfoTxt(out)};
+  return {kind:'resp',data:out,info:respInfoTxt(out)+'・A 格式'};
 }
-function respInfoTxt(rows){const o=new Set(rows.map(r=>r.code+'|'+r.name)),s=[...new Set(rows.map(r=>r.store))];return `${o.size} 位權責・${rows.length} 個負責區域・${s.join('、')}`;}
+// B 格式：#、代碼、名稱、中分類、小分類；一人一列，中分類／小分類一格多行，拆成一行一個負責區域
+function parseRespB(rows,head,name){
+  const ix=k=>head.indexOf(k),I={c:ix('代碼'),n:ix('名稱'),m:ix('中分類'),sm:ix('小分類'),s:ix('門市簡稱')};
+  const T=v=>String(v==null?'':v).trim(); const out=[],bad=[];
+  for(let i=1;i<rows.length;i++){const r=rows[i]||[]; if(!r.some(v=>T(v)!==''))continue;
+    const c=T(r[I.c]), n=T(r[I.n]), st=I.s>=0?T(r[I.s]):'';
+    const areas=[I.m,I.sm].filter(j=>j>=0).flatMap(j=>T(r[j]).split(/\r?\n/).map(T)).filter(Boolean);
+    const miss=[]; if(!c)miss.push('代碼'); if(!n)miss.push('名稱'); if(!areas.length)miss.push('中分類或小分類');
+    if(miss.length){bad.push(`第 ${i+1} 列缺${miss.join('、')}`);continue;}
+    const seen=new Set(); areas.forEach(a=>{if(seen.has(a))return;seen.add(a);out.push({code:c,name:n,area:a,store:st});});}
+  if(bad.length) return {kind:'bad',status:`權責對照有空白欄位（${bad.slice(0,5).join('；')}${bad.length>5?`；另有 ${bad.length-5} 列`:''}），請修正後重新放入`};
+  if(!out.length) return {kind:'bad',status:'權責對照沒有資料列'};
+  return {kind:'resp',data:out,info:respInfoTxt(out)+'・B 格式'};
+}
+function respInfoTxt(rows){const o=new Set(rows.map(r=>r.code+'|'+r.name)),s=[...new Set(rows.map(r=>r.store))].filter(Boolean);return `${o.size} 位權責・${rows.length} 個負責區域`+(s.length?`・${s.join('、')}`:'');}
 const RK='tcs-dash-resp-v1';
 function respStore(f){try{if(!f)localStorage.removeItem(RK);else localStorage.setItem(RK,JSON.stringify({name:f.name,rows:f.data}));}catch(e){}}
 (function restoreResp(){try{const v=JSON.parse(localStorage.getItem(RK)||'null');if(v&&v.rows&&v.rows.length)FILES.push({id:++fid,name:v.name||'權責對照',kind:'resp',status:'ok',data:v.rows,saved:true,info:respInfoTxt(v.rows)+'・已記在這個瀏覽器'});}catch(e){}})();
