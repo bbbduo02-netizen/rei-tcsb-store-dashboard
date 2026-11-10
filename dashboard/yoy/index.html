@@ -203,6 +203,12 @@ details.more .inner{margin-top:12px;display:flex;flex-direction:column;gap:12px}
 .xbtn{font:inherit;font-size:12px;border:1px solid var(--rule-line);background:transparent;color:var(--text-secondary);padding:2px 8px;cursor:pointer}
 .xbtn:focus-visible{outline:2px solid var(--accent-orange);outline-offset:2px}
 .ustat{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:12px;color:var(--text-secondary)}
+.genstat{border-left:4px solid var(--rule-line);background:var(--background-off-white);padding:10px 14px;margin:0 0 12px;font-size:13px;line-height:1.7;color:var(--text-body)}
+.genstat b{font-weight:700}
+.genstat.ok{border-left-color:var(--tag-bg)}
+.genstat.warn{border-left-color:var(--accent-yellow)}
+.genstat.err{border-left-color:var(--accent-orange-text)}
+.genstat .gs-t{font-weight:700;display:block}
 .empty{font-size:13px;color:var(--text-secondary);padding:12px 0;margin:0}
 .alert{border:1.5px solid var(--accent-orange-text);background:var(--background-off-white);padding:12px 16px;font-size:13px;line-height:1.7;color:var(--text-body);display:flex;gap:10px;align-items:flex-start}
 .alert b{color:var(--accent-orange-text)}
@@ -290,6 +296,7 @@ details.more .inner{margin-top:12px;display:flex;flex-direction:column;gap:12px}
         <input type="file" id="fileIn" accept=".xlsx,.csv" multiple>
       </label>
       <div class="flist">
+        <div id="genStatus" class="genstat" role="status" aria-live="polite" hidden></div>
         <div id="flist"></div>
         <p class="insight" style="margin-top:10px">檔案只在你的瀏覽器裡解析，不會上傳到任何地方；重新整理頁面就會清空。一次只能放同一門市的檔案。小分類表依表頭銷售日期自動分成今年與去年同期；權責對照會記在這個瀏覽器，共用電腦用完請按「移除」。</p>
       </div>
@@ -763,8 +770,8 @@ function renderAlert(){
   if(D.dup) msg.push(`POS 有 <b>${fmt(D.dup)} 筆</b>交易序號重複，已自動去除（可能同一檔放了兩次或檔案區間重疊）。`);
   el.hidden=!msg.length; el.innerHTML=`<div>${msg.join('<br>')}</div>`;
   const src=document.getElementById('srcChip'), rc=document.getElementById('recChip');
-  src.innerHTML=D.demo?`<span class="chip demo">示範資料（虛擬）：${D.store.replace(/^\S+\s*/,'')} ${DAYS[0]}–${DAYS[ND-1]}</span>`:'<span class="chip ok">上傳資料</span>';
-  rc.innerHTML=(D.prevCats&&D.prevCats.length?'<span class="chip prev">含去年同期</span> ':'')+(D.resp&&D.resp.length?'<span class="chip resp">含權責</span> ':'')+(D.demo?'':!D.recon?'<span class="chip line">缺小分類表</span>':D.recon.ok?'<span class="chip ok">對帳一致</span>':'<span class="chip bad">對帳不一致</span>');
+  src.innerHTML=D.demo&&FILES.length?'<span class="chip demo">目前顯示示範資料（非上傳資料）</span>':D.demo?`<span class="chip demo">示範資料（虛擬）：${D.store.replace(/^\S+\s*/,'')} ${DAYS[0]}–${DAYS[ND-1]}</span>`:'<span class="chip ok">上傳資料</span>';
+  rc.innerHTML=(!D.demo&&D.prevCats&&D.prevCats.length?'<span class="chip prev">含去年同期</span> ':'')+(!D.demo&&D.resp&&D.resp.length?'<span class="chip resp">含權責</span> ':'')+(D.demo?'':!D.recon?'<span class="chip line">缺小分類表</span>':D.recon.ok?'<span class="chip ok">對帳一致</span>':'<span class="chip bad">對帳不一致</span>');
   document.getElementById('resetBtn').hidden=D.demo;
 }
 function renderFiles(){
@@ -799,6 +806,29 @@ function refresh(){
   const nd=buildData();
   if(nd){D=nd;}else{D=DEMO;}
   renderAll();
+  renderGenStatus();
+}
+// 產出狀態：告訴使用者畫面是不是用上傳資料產生的
+function renderGenStatus(){
+  const el=document.getElementById('genStatus'); if(!el) return;
+  if(!FILES.length){el.hidden=true;return;}
+  if(FILES.some(f=>f.status==='reading')){el.hidden=false;el.className='genstat';el.innerHTML='<span class="gs-t">讀取檔案中…</span>';return;}
+  const ok=FILES.filter(f=>f.status==='ok'), bad=FILES.length-ok.length;
+  const n={pos:ok.filter(f=>f.kind==='pos').length,cur:ok.filter(f=>f.kind==='cat'&&f.period!=='prev').length,prev:ok.filter(f=>f.kind==='cat'&&f.period==='prev').length,resp:ok.filter(f=>f.kind==='resp').length};
+  const have=[n.pos&&`POS 交易明細 ${n.pos} 份`,n.cur&&`今年小分類表 ${n.cur} 份`,n.prev&&`去年小分類表 ${n.prev} 份`,n.resp&&'權責對照 1 份'].filter(Boolean).join('、');
+  const badTxt=bad?`另有 <b>${bad} 份</b>未納入，原因見下方清單。`:'';
+  if(!D.demo){
+    const opt=[!n.cur&&'今年小分類表（品類、排行、高折扣）',!n.prev&&'去年小分類表（同期比較）',!n.resp&&'權責對照（權責維度）'].filter(Boolean);
+    el.className='genstat ok';
+    el.innerHTML=`<span class="gs-t">✓ 已使用上傳資料產出</span>使用：${have}。${opt.length?`可再補：${opt.join('、')}。`:''}${badTxt}`;
+  }else if(ok.length){
+    el.className='genstat warn';
+    el.innerHTML=`<span class="gs-t">⚠ 尚未產出，目前仍顯示示範資料</span>已收到：${have}。還需要 <b>POS 交易明細</b>才能用上傳資料產出儀表板。${badTxt}`;
+  }else{
+    el.className='genstat err';
+    el.innerHTML=`<span class="gs-t">✕ 上傳的檔案都無法使用，目前顯示示範資料</span>共 ${FILES.length} 份檔案未納入，原因見下方清單。`;
+  }
+  el.hidden=false;
 }
 async function addFiles(list){
   const arr=[...list].filter(f=>f&&f.name);
@@ -812,7 +842,7 @@ async function addFiles(list){
       Object.assign(rec,sniff(rows,file.name)); if(rec.kind!=='bad') rec.status='ok';
     }).catch(()=>{rec.kind='bad';rec.status='檔案無法開啟，請確認是 Excel .xlsx';});
   });
-  renderFiles();
+  renderFiles(); renderGenStatus();
   await Promise.all(FILES.filter(f=>f.p).map(f=>f.p)); FILES.forEach(f=>delete f.p);
   refresh();
 }
