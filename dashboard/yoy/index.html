@@ -416,6 +416,7 @@ const fmt=n=>Math.round(n).toLocaleString('en-US');
 const pct=(n,d=1)=>(n*100).toFixed(d)+'%';
 let day='all', metric=0;
 let DAYS,ND,dayLabel,periodName,discRate,HAS_CAT,HAS_POS,catPeriod;
+let YONE=null;
 const NUMZH=['','一','兩','三','四','五','六','七','八','九','十'];
 function derive(){
   HAS_POS=!D.noPos;
@@ -442,7 +443,7 @@ function renderKpis(){
   if(!HAS_POS){
     const T=D.catTotal, na='需要 POS 交易明細';
     const items=[
-      ['營業額',fmt(T.sales),'元',`日均 ${fmt(T.sales/ND)}`+(D.yoy&&D.yoy.tot.prev?`・同期 ${gHtml(gpct(D.yoy.tot.cur,D.yoy.tot.prev))}`:''),true],
+      ['營業額',fmt(T.sales),'元',`日均 ${fmt(T.sales/ND)}`+(D.yoy&&!D.yoy.one&&D.yoy.tot.prev?`・同期 ${gHtml(gpct(D.yoy.tot.cur,D.yoy.tot.prev))}`:''),true],
       ['銷售數量',fmt(T.qty),'件',`日均 ${fmt(T.qty/ND)}`],
       ['件單價',fmt(T.qty?T.sales/T.qty:0),'元','營業額 ÷ 數量'],
       ['交易筆數','—','',na],
@@ -458,7 +459,7 @@ function renderKpis(){
   const v=day==='all'?D.voids:{n:vday(day)[0],amt:vday(day)[1]};
   const dl=(x,y)=>delta(x,y,prev);
   const items=[
-    ['營業額',fmt(s.sales),'元',cmp?dl(s.sales,a.sales):(day==='all'?`日均 ${fmt(s.sales/ND)}`+(D.yoy&&D.yoy.tot.prev&&(D.demo||(D.recon&&D.recon.ok))?`・同期 ${gHtml(gpct(D.yoy.tot.cur,D.yoy.tot.prev))}`:''):dayLabel[day]),true],
+    ['營業額',fmt(s.sales),'元',cmp?dl(s.sales,a.sales):(day==='all'?`日均 ${fmt(s.sales/ND)}`+(D.yoy&&!D.yoy.one&&D.yoy.tot.prev&&(D.demo||(D.recon&&D.recon.ok))?`・同期 ${gHtml(gpct(D.yoy.tot.cur,D.yoy.tot.prev))}`:''):dayLabel[day]),true],
     ['交易筆數',fmt(s.tx),'筆',cmp?dl(s.tx,a.tx):(day==='all'?`日均 ${fmt(s.tx/ND)}`:'')],
     ['客單價',fmt(s.atv),'元',cmp?dl(s.atv,a.atv):'營業額 ÷ 筆數'],
     ['客單件數',s.upt.toFixed(2),'件',cmp?dl(s.upt,a.upt):'數量 ÷ 筆數'],
@@ -929,7 +930,7 @@ function buildRespMap(rows){
   return {map,stores:[...stores]};
 }
 function computeYoy(){
-  const cur=D.cats||[], prv=D.prevCats||[];
+  const cur=D.prevOnly?[]:(D.cats||[]), prv=D.prevOnly?(D.cats||[]):(D.prevCats||[]);
   const m={};
   cur.forEach(c=>{const x=m[c.code]||(m[c.code]={code:c.code,name:c.name,cur:0,prev:0});x.cur+=c.sales;});
   prv.forEach(c=>{const x=m[c.code]||(m[c.code]={code:c.code,name:c.name,cur:0,prev:0});x.prev+=c.sales;if(!x.name)x.name=c.name;});
@@ -942,13 +943,13 @@ function computeYoy(){
       const uniq=keys=>[...new Map(keys.flatMap(k=>R.map.get(k)||[]).map(o=>[o.k,o])).values()];
       let owners=it.mapped&&it.code!=='0000'?uniq([...it.smallKeys,`${it.code}_${it.name}`]):[];
       if(!owners.length&&it.mapped&&it.code!=='0000')owners=uniq([it.midKey]);
-      if(!owners.length){own.push({...it,oc:'[null]',on:'未對應權責',ok:'[null]'});nullAmt+=it.cur;return;}
+      if(!owners.length){own.push({...it,oc:'[null]',on:'未對應權責',ok:'[null]'});nullAmt+=D.prevOnly?it.prev:it.cur;return;}
       owners.forEach(o=>own.push({...it,oc:esc(o.code),on:esc(o.name),ok:o.k}));
       if(owners.length>1){shared++;own.push({...it,oc:'[*]',on:'共同權責扣除',ok:'[*]',cur:-it.cur*(owners.length-1),prev:-it.prev*(owners.length-1)});}
     });
     respInfo={nullAmt,shared,stores:R.stores,owners:new Set(own.filter(r=>r.ok!=='[null]'&&r.ok!=='[*]').map(r=>r.ok)).size};
   }
-  const cs=spanOf(D.catRanges), ps=spanOf(D.prevRanges);
+  const cs=D.prevOnly?null:spanOf(D.catRanges), ps=spanOf(D.prevOnly?D.catRanges:D.prevRanges);
   let align='';
   if(cs&&ps){const d=Math.round((cs.s-ps.s)/864e5);align=d===364?'同星期對齊':(d===365||d===366)?'同日期對齊':`起日相差 ${d} 天`;}
   return {items,tot,own,respInfo,cs,ps,align,dayMismatch:cs&&ps&&cs.n!==ps.n};
@@ -965,21 +966,28 @@ function topGroups(Y){
 function renderYoy(){
   const panel=document.getElementById('yoyPanel'), need=document.getElementById('yoyNeed'), body=document.getElementById('yoyBody');
   const hasPrev=D.prevCats&&D.prevCats.length, ownBtn=document.getElementById('yvOwn');
-  if(!HAS_CAT||!hasPrev){
+  // 只有一邊也展開：one='cur' 只有今年、'prev' 只有去年、null 兩邊都有
+  const one=D.prevOnly?'prev':(HAS_CAT&&!hasPrev?'cur':null);
+  if(!HAS_CAT){
     body.hidden=true;need.hidden=false;
-    need.innerHTML=D.prevOnly?`目前只有<b>去年同期</b>的小分類表（${spanTxt(spanOf(D.catRanges))}），頁面上的營業額、品類與排行都是去年的數字。再放入<b>今年的「依小分類銷售統計表」</b>就會顯示同期比較。`:!HAS_CAT&&hasPrev?'已有去年同期的小分類表，還需要<b>今年的「依小分類銷售統計表」</b>才能比較。':'放入<b>去年同期的「依小分類銷售統計表」</b>就會顯示同期比較（系統依表頭的銷售日期自動判斷是去年還是今年）。再放入權責對照，可以切換成權責檢視。';
+    need.innerHTML='放入<b>「依小分類銷售統計表」</b>（今年或去年都可以）就會顯示同期比較（系統依表頭的銷售日期自動判斷年份）。再放入權責對照，可以切換成權責檢視。';
     ownBtn.disabled=true;return;
   }
-  body.hidden=false;need.hidden=true;
-  const Y=D.yoy=computeYoy();
+  body.hidden=false;need.hidden=!one;
+  if(one)need.innerHTML=one==='prev'?'目前只有<b>去年同期</b>的小分類表，下方只列去年的數字；再放入<b>今年的「依小分類銷售統計表」</b>就會顯示比較。':'目前只有<b>今年</b>的小分類表，下方只列今年的數字；再放入<b>去年同期的「依小分類銷售統計表」</b>就會顯示比較。';
+  const Y=D.yoy=computeYoy(); Y.one=one; YONE=one;
+  const val=x=>one==='prev'?x.prev:x.cur, sideTxt=one==='prev'?'去年':'今年';
   ownBtn.disabled=!Y.own; ownBtn.title=Y.own?'':'放入權責對照（A：編號、名稱、負責區域；B：代碼、名稱、中分類／小分類）後可用';
   if(!Y.own&&yView==='own')yView='cls';
   document.querySelectorAll('[data-yv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.yv===yView));
   const T=Y.tot, diff=T.cur-T.prev, g=gpct(T.cur,T.prev);
-  document.getElementById('yoyPeriod').innerHTML=`<span>今年 <b>${spanTxt(Y.cs)}</b>・${Y.cs?Y.cs.n:'?'} 日</span><span>去年 <b>${spanTxt(Y.ps)}</b>・${Y.ps?Y.ps.n:'?'} 日${Y.align?'・'+Y.align:''}</span><span>口徑：小分類表銷售金額</span>`;
-  document.getElementById('yoyStrip').innerHTML=[['今年營業額',fmt(T.cur),'元',''],['去年同期',fmt(T.prev),'元',''],['差額',sgn(diff),'元',diff<0?'down':''],['成長率',g===null?'—':(g>=0?'+':'−')+pct(Math.abs(g)),'',g!==null&&g<0?'down':'']]
+  document.getElementById('yoyPeriod').innerHTML=`<span>今年 <b>${Y.cs?spanTxt(Y.cs):'未提供'}</b>${Y.cs?`・${Y.cs.n} 日`:''}</span><span>去年 <b>${Y.ps?spanTxt(Y.ps):'未提供'}</b>${Y.ps?`・${Y.ps.n} 日`:''}${Y.align?'・'+Y.align:''}</span><span>口徑：小分類表銷售金額</span>`;
+  document.getElementById('yoyStrip').innerHTML=(one?[['今年營業額',one==='cur'?fmt(T.cur):'—',one==='cur'?'元':'',''],['去年同期',one==='prev'?fmt(T.prev):'—',one==='prev'?'元':'',''],['差額','—','',''],['成長率','—','','']]
+    :[['今年營業額',fmt(T.cur),'元',''],['去年同期',fmt(T.prev),'元',''],['差額',sgn(diff),'元',diff<0?'down':''],['成長率',g===null?'—':(g>=0?'+':'−')+pct(Math.abs(g)),'',g!==null&&g<0?'down':'']])
     .map(([l,v,u,c])=>`<div><span class="l">${l}</span><span class="v ${c}">${v}<small>${u}</small></span></div>`).join('');
+  if(one){renderYoyOne(Y,one,val,sideTxt);return;}
   // bars
+  document.getElementById('ycurLeg').previousElementSibling.hidden=false;
   const gs=topGroups(Y), chartRows=gs.filter(x=>!x.spc), mx=Math.max(1,...chartRows.map(x=>Math.max(x.cur,x.prev)));
   const own=yView==='own';
   document.getElementById('ybarTitle').textContent=own?`各權責營業額：去年 vs 今年（${Y.respInfo.owners} 位）`:'各大類營業額：去年 vs 今年';
@@ -1010,9 +1018,30 @@ function renderYoy(){
   document.getElementById('yoyInsight').innerHTML=s;
   renderYTable(Y,gs);
 }
+
+function renderYoyOne(Y,one,val,sideTxt){
+  const own=yView==='own', TT=val(Y.tot);
+  const gs=topGroups(Y), chartRows=gs.filter(x=>!x.spc).sort((a,b)=>own?0:val(b)-val(a)), mx=Math.max(1,...chartRows.map(val));
+  document.getElementById('ybarTitle').textContent=own?`各權責營業額：${sideTxt}（${Y.respInfo.owners} 位）`:`各大類營業額：${sideTxt}`;
+  document.getElementById('ycurLeg').innerHTML=own?`<i style="background:var(--brand-forest-green)"></i>${sideTxt}`:`<i style="background:linear-gradient(90deg,var(--c-stat) 25%,var(--c-book) 25% 50%,var(--c-life) 50% 75%,var(--c-3c) 75%)"></i>${sideTxt}（品類色）`;
+  document.getElementById('ycurLeg').previousElementSibling.hidden=true;
+  document.getElementById('ybars').innerHTML=chartRows.map(x=>{const v=val(x),col=own?'var(--brand-forest-green)':(clsColor[x.cls]||'var(--c-none)');
+    return `<span class="nm" title="${x.code} ${x.name}">${x.code?`<span class="code num">${x.code}</span>`:''}${x.name}</span><div class="bx" title="${sideTxt} ${fmt(v)}"><div class="bc" style="width:${(Math.max(0,v)/mx*100).toFixed(1)}%;background:${col}"></div></div><span class="gv num"><b>${TT?pct(v/TT):'—'}</b><span>${fmt(v)}</span></span>`;}).join('');
+  const mids=grp(Y.items.filter(r=>r.mapped&&r.code!=='0000'),r=>r.midKey,r=>({code:r.mid,name:r.midName,cls:r.cls})).map(x=>({...x,v:val(x)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,10);
+  document.getElementById('movers').innerHTML=`<h3>中分類營業額前 10（${sideTxt}）</h3><ol>${mids.map(x=>`<li><span class="nm"><i class="cdot" style="background:${clsColor[x.cls]||'var(--c-none)'}"></i><span class="code num">${x.code}</span>${x.name}</span><span class="dv num">${fmt(x.v)}</span><span class="ds num">佔 ${TT?pct(x.v/TT):'—'}</span></li>`).join('')||'<li><span class="nm">沒有資料</span></li>'}</ol>`;
+  let s=`${sideTxt}營業額 <b>${fmt(TT)}</b> 元。`;
+  const top=[...chartRows].sort((a,b)=>val(b)-val(a))[0];
+  if(top&&TT)s+=`${own?'業績最高的權責':'佔比最高的大類'}是 <b>${top.code?top.code+' ':''}${top.name}</b>（${fmt(val(top))} 元，佔 ${pct(val(top)/TT)}）。`;
+  if(own){const nl=gs.find(x=>x.code==='[null]');if(nl&&Math.round(val(nl)))s+=`未對應權責的營業額有 ${fmt(val(nl))} 元（佔 ${pct(val(nl)/TT)}），記得補上負責人。`;}
+  s+=one==='prev'?' 放入今年的小分類表後會改成去年 vs 今年的比較。':' 放入去年同期的小分類表後會改成去年 vs 今年的比較。';
+  document.getElementById('yoyInsight').innerHTML=s;
+  renderYTable(Y,gs);
+}
 function yRow(x,lv,key,T,exp){
   const d=x.cur-x.prev,gg=gpct(x.cur,x.prev),tg=exp===undefined?(lv?'<span class="tgs"></span>':''):`<button class="tg" type="button" data-yk="${encodeURIComponent(key)}" aria-expanded="${exp}" aria-label="${exp?'收合':'展開'} ${x.name}">${exp?'−':'＋'}</button>`;
   const lab=x.cls&&lv===0?`<i class="cdot" style="background:${clsColor[x.cls]||'var(--c-none)'}"></i>`:'';
+  if(YONE){const v=YONE==='prev'?x.prev:x.cur,TT=YONE==='prev'?T.prev:T.cur;
+    return `<tr class="lv${lv}${x.spc?' spc':''}"><td class="l">${tg}${lab}${x.code?`<span class="code num">${x.code}</span>`:''}${x.name}</td><td class="num">${YONE==='prev'?sgnz(x.prev):'—'}</td><td class="num">${YONE==='cur'?sgnz(x.cur):'—'}</td><td class="num">—</td><td class="num">${TT?pct(v/TT):'—'}</td><td class="num">—</td><td class="num">—</td></tr>`;}
   return `<tr class="lv${lv}${x.spc?' spc':''}"><td class="l">${tg}${lab}${x.code?`<span class="code num">${x.code}</span>`:''}${x.name}</td><td class="num">${sgnz(x.prev)}</td><td class="num">${sgnz(x.cur)}</td><td class="num ${d<0?'down':''}">${sgn(d)}</td><td class="num">${T.cur?pct(x.cur/T.cur):'—'}</td><td class="num">${x.prev>0?gHtml(gg,false):(x.cur>0?'<span class="up">新增</span>':'—')}</td><td class="num ${d<0?'down':''}">${T.prev?(d>=0?'+':'−')+pct(Math.abs(d/T.prev),2):'—'}</td></tr>`;
 }
 function renderYTable(Y,gs){
@@ -1029,7 +1058,7 @@ function renderYTable(Y,gs){
     });
   });
   h+=yRow({code:'',name:'合計',cur:T.cur,prev:T.prev},0,'',T).replace('class="lv0','class="tot lv0');
-  document.getElementById('ytable').innerHTML=`<thead><tr><th class="l">${own?'權責 → 中分類 → 小分類':'大類 → 中分類 → 小分類'}</th><th>去年同期</th><th>今年</th><th>差額</th><th>今年佔比</th><th>成長率</th><th>貢獻度</th></tr></thead><tbody>${h}</tbody>`;
+  document.getElementById('ytable').innerHTML=`<thead><tr><th class="l">${own?'權責 → 中分類 → 小分類':'大類 → 中分類 → 小分類'}</th><th>去年同期</th><th>今年</th><th>差額</th><th>${YONE==='prev'?'去年佔比':'今年佔比'}</th><th>成長率</th><th>貢獻度</th></tr></thead><tbody>${h}</tbody>`;
   document.querySelectorAll('#ytable [data-yk]').forEach(b=>b.onclick=()=>{const k=decodeURIComponent(b.dataset.yk);yOpen.has(k)?yOpen.delete(k):yOpen.add(k);renderYTable(Y,gs);const nb=document.querySelector(`#ytable [data-yk="${b.dataset.yk}"]`);if(nb)nb.focus();});
   document.getElementById('ytSummary').textContent=own?'展開權責同期明細':'展開品類同期明細';
   document.getElementById('yExpAll').onclick=()=>{gs.forEach(t=>{const k0=yView+'|'+t.key;yOpen.add(k0);grp(t.rows,r=>r.midKey||('—'+r.cls),r=>({})).forEach(m=>yOpen.add(k0+'|'+m.key));});renderYTable(Y,gs);};
