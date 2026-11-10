@@ -216,6 +216,9 @@ details.more .inner{margin-top:12px;display:flex;flex-direction:column;gap:12px}
 .needmsg{display:none;font-size:13px;color:var(--text-secondary);margin:0}
 .nocat .needcat > :not(.ph):not(.needmsg){display:none!important}
 .nocat .needcat > .needmsg{display:block}
+.nopos .needpos > :not(.ph):not(.needmsg){display:none!important}
+.nopos .needpos > .needmsg{display:block}
+.nopos .needpos .ph .seg{display:none}
 .alert[hidden],[hidden]{display:none!important}
 .kpi .v{white-space:nowrap;font-size:clamp(22px,2.3vw,32px)}
 .daypick{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary)}
@@ -332,7 +335,8 @@ details.more .inner{margin-top:12px;display:flex;flex-direction:column;gap:12px}
 
 
   <div class="grid2">
-    <section class="panel">
+    <section class="panel needpos">
+      <p class="needmsg">需要「POS 交易明細」才能顯示時段營業額。</p>
       <div class="ph"><h2>時段營業額</h2>
         <div class="seg" role="group" aria-label="指標"><button id="m-amt" data-m="0" aria-pressed="true">金額</button><button id="m-tx" data-m="1" aria-pressed="false">筆數</button></div>
       </div>
@@ -340,7 +344,8 @@ details.more .inner{margin-top:12px;display:flex;flex-direction:column;gap:12px}
       <svg class="chart" id="hourly" viewBox="0 0 720 280" role="img" aria-label="每小時營業額"></svg>
       <p class="insight" id="hourInsight"></p>
     </section>
-    <section class="panel">
+    <section class="panel needpos">
+      <p class="needmsg">需要「POS 交易明細」才能顯示客單價分布。</p>
       <div class="ph"><h2>客單價分布</h2><span class="sub">筆數佔比 ／ 金額佔比</span></div>
       <div class="legend"><span><i style="background:var(--brand-forest-green)"></i>筆數佔比</span><span><i style="background:var(--accent-orange)"></i>金額佔比</span></div>
       <svg class="chart" id="bands" viewBox="0 0 400 250" role="img" aria-label="客單價帶筆數與金額佔比"></svg>
@@ -388,7 +393,8 @@ details.more .inner{margin-top:12px;display:flex;flex-direction:column;gap:12px}
     </section>
   </div>
 
-  <section class="panel">
+  <section class="panel needpos">
+    <p class="needmsg">需要「POS 交易明細」才能顯示作廢交易。</p>
     <div class="ph"><h2>作廢交易</h2><span class="sub">以原始單計，每筆作廢都有一筆等額沖銷</span></div>
     <div class="voids">
       <div class="hb" id="voidBars" style="grid-template-columns:84px minmax(0,1fr) 110px"></div>
@@ -409,16 +415,18 @@ let D=DEMO;
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 const pct=(n,d=1)=>(n*100).toFixed(d)+'%';
 let day='all', metric=0;
-let DAYS,ND,dayLabel,periodName,discRate,HAS_CAT,catPeriod;
+let DAYS,ND,dayLabel,periodName,discRate,HAS_CAT,HAS_POS,catPeriod;
 const NUMZH=['','一','兩','三','四','五','六','七','八','九','十'];
 function derive(){
-  DAYS=D.dayList.map(x=>x.key); ND=DAYS.length; dayLabel=Object.fromEntries(D.dayList.map(x=>[x.key,x.label]));
-  periodName=ND===1?dayLabel[DAYS[0]]:(ND<=10?NUMZH[ND]:ND)+'日合計';
+  HAS_POS=!D.noPos;
+  DAYS=D.dayList.map(x=>x.key); ND=HAS_POS?DAYS.length:(D.catSpanDays||1); dayLabel=Object.fromEntries(D.dayList.map(x=>[x.key,x.label]));
+  periodName=HAS_POS&&ND===1?dayLabel[DAYS[0]]:(ND<=10?NUMZH[ND]:ND)+'日合計';
+  document.body.classList.toggle('nopos',!HAS_POS);
   HAS_CAT=D.cats.length>0; discRate=HAS_CAT&&D.catTotal.list?D.catTotal.disc/D.catTotal.list:null;
   document.body.classList.toggle('nocat',!HAS_CAT);
   D.yoy=null;
   const cs=HAS_CAT&&typeof spanOf==='function'?spanOf(D.catRanges):null;
-  catPeriod=cs&&cs.n!==ND?`小分類表 ${cs.n} 日`:periodName;
+  catPeriod=HAS_POS&&cs&&cs.n!==ND?`小分類表 ${cs.n} 日`:periodName;
 }
 const DAYCOL=['var(--day1)','var(--day2)','var(--day3)','var(--c-3c)','var(--c-book)','var(--c-none)','var(--brand-light-green)'];
 const dayColor=k=>DAYCOL[DAYS.indexOf(k)%DAYCOL.length];
@@ -431,6 +439,20 @@ function stats(d){
 function delta(a,b,ref){const r=a/b-1;return `<span class="${r>=0?'up':'down'}">${r>=0?'▲':'▼'} ${pct(Math.abs(r))}</span> vs ${ref}`;}
 
 function renderKpis(){
+  if(!HAS_POS){
+    const T=D.catTotal, na='需要 POS 交易明細';
+    const items=[
+      ['營業額',fmt(T.sales),'元',`日均 ${fmt(T.sales/ND)}`+(D.yoy&&D.yoy.tot.prev?`・同期 ${gHtml(gpct(D.yoy.tot.cur,D.yoy.tot.prev))}`:''),true],
+      ['銷售數量',fmt(T.qty),'件',`日均 ${fmt(T.qty/ND)}`],
+      ['件單價',fmt(T.qty?T.sales/T.qty:0),'元','營業額 ÷ 數量'],
+      ['交易筆數','—','',na],
+      ['平均折扣率',(discRate*100).toFixed(1),'%',`折讓 ${fmt(T.disc)}・${catPeriod}`],
+      ['作廢','—','',na],
+    ];
+    document.getElementById('kpis').innerHTML=items.map(([l,val,u,n,lead])=>
+      `<div class="kpi${lead?' kpi--lead':''}"><span class="tag" style="align-self:flex-start">${l}</span><div class="v num">${val}<small>${u}</small></div><div class="n num">${n||'&nbsp;'}</div></div>`).join('');
+    return;
+  }
   const s=stats(day), i=DAYS.indexOf(day), prev=i>0?DAYS[i-1]:null, a=prev?stats(prev):null;
   const cmp=!!prev;
   const v=day==='all'?D.voids:{n:vday(day)[0],amt:vday(day)[1]};
@@ -448,6 +470,7 @@ function renderKpis(){
 }
 
 function renderHourly(){
+  if(!HAS_POS)return;
   const svg=document.getElementById('hourly');
   const W=720,H=280,L=56,R=10,T=14,B=34, hours=D.hours, n=hours.length;
   const AVG=day==='all'&&ND>7;
@@ -498,6 +521,7 @@ function dayGapText(){
     (rev.length?`；${rev.join('、')} 點反而是 ${dayLabel[lo]} 較高。`:'。');
 }
 function renderBands(){
+  if(!HAS_POS)return;
   const tx=D.bands.reduce((a,b)=>a+b[1],0), amt=D.bands.reduce((a,b)=>a+b[2],0);
   const W=400,H=250,L=36,R=6,T=18,B=30,top=0.4,n=D.bands.length;
   const y=v=>T+(H-T-B)*(1-v/top), bw=(W-L-R)/n, cw=bw*0.34;
@@ -582,6 +606,7 @@ function renderWatch(){
 }
 
 function renderVoids(){
+  if(!HAS_POS)return;
   const V=D.voids, m=Math.max(...V.reasons.map(r=>r[1]));
   document.getElementById('voidBars').innerHTML=V.reasons.map(([r,c,a])=>
     `<span class="lab">${r}</span><div class="track"><div class="fill" style="width:${c/m*100}%;background:${r==='人為疏失'?'var(--accent-orange)':'var(--brand-forest-green)'}"></div></div><span class="val num">${c} 筆・${fmt(a)} 元</span>`).join('');
@@ -598,16 +623,24 @@ function initPage(){
   const st=D.store.match(/^(\S+)\s*(.*)$/)||[0,D.store,''];
   document.getElementById('storeTag').textContent='門市 '+st[1];
   document.getElementById('storeTitle').textContent=(st[2]||('門市 '+st[1]))+' 營運儀表板';
-  const f=D.dayList[0], l=D.dayList[ND-1];
-  document.getElementById('meta').textContent=`資料期間 ${f.date.slice(0,4)}/${f.label}`+(ND>1?` – ${l.label}`:'')+(HAS_CAT?'・POS 交易明細＋小分類銷售統計表':'・POS 交易明細')+(D.prevCats&&D.prevCats.length?'＋去年同期':'')+(D.resp&&D.resp.length?'＋權責對照':'');
+  const extra=(D.prevCats&&D.prevCats.length?'＋去年同期':'')+(D.resp&&D.resp.length?'＋權責對照':'');
   const sel=document.getElementById('daySel');
-  sel.innerHTML=`<option value="all">合計（${ND} 日）</option>`+D.dayList.map(x=>`<option value="${x.key}">${x.label}</option>`).join('');
+  if(HAS_POS){
+    const f=D.dayList[0], l=D.dayList[ND-1];
+    document.getElementById('meta').textContent=(D.demo?'示範資料（虛擬，非上傳資料）・':'')+`資料期間 ${f.date.slice(0,4)}/${f.label}`+(ND>1?` – ${l.label}`:'')+(HAS_CAT?'・POS 交易明細＋小分類銷售統計表':'・POS 交易明細')+extra;
+    sel.innerHTML=`<option value="all">合計（${ND} 日）</option>`+D.dayList.map(x=>`<option value="${x.key}">${x.label}</option>`).join('');
+    sel.disabled=false;
+  }else{
+    document.getElementById('meta').textContent=`資料期間 ${spanTxt(spanOf(D.catRanges))}・小分類銷售統計表${extra}・未提供 POS 交易明細`;
+    sel.innerHTML=`<option value="all">合計（${ND} 日）</option>`; sel.disabled=true;
+  }
   sel.value=day; sel.onchange=()=>setDay(sel.value);
   document.getElementById('clsFilter').innerHTML='<option value="">全部</option>'+(D.cls||[]).map(c=>`<option>${c.name}</option>`).join('');
   document.getElementById('clsSub').textContent='依小分類代號首碼歸大類・'+catPeriod;
-  const R=D.rev, V=D.voids;
-  const catNote=HAS_CAT?`小分類統計表共 ${D.catRanges.length} 份（${D.catRanges.map(r=>r.replace('銷售日期：','').replace(/ \d\d:\d\d:\d\d/g,'')).join('；')}），依小分類代號合併。表頭區間以 POS 實際有交易的日期為準。品類與折扣是${catPeriod}的合計，切換日期不影響這兩區。`:'未提供小分類統計表，品類、排行、高折扣與折扣率不顯示。';
+  const R=D.rev||{n:0,amt:0}, V=D.voids||{n:0,amt:0};
+  const catNote=HAS_CAT?`小分類統計表共 ${D.catRanges.length} 份（${D.catRanges.map(r=>r.replace('銷售日期：','').replace(/ \d\d:\d\d:\d\d/g,'')).join('；')}），依小分類代號合併。${HAS_POS?'表頭區間以 POS 實際有交易的日期為準。':'期間以小分類表表頭的銷售日期為準。'}品類與折扣是${catPeriod}的合計，切換日期不影響這兩區。`:'未提供小分類統計表，品類、排行、高折扣與折扣率不顯示。';
   document.getElementById('notes').innerHTML=[
+    !HAS_POS?`未提供 POS 交易明細：營業額、銷售數量與折扣率都取自今年小分類表合計（${fmt(D.catTotal.sales)} 元），交易筆數、客單價、時段、客單價分布與作廢不顯示，也無法對帳。`:
     `營業額＝有效交易金額，排除 ${V.n} 筆作廢原始單（V）與 ${R.n} 筆對應的負向沖銷單，合計 ${fmt(D.total.sales)}。`+(HAS_CAT?(D.recon&&!D.recon.ok?'與小分類銷售統計表合計不一致，請見頁首警示。':'與小分類銷售統計表合計一致。'):'')+(D.ret&&D.ret.n?` 另有 ${D.ret.n} 筆沒有對應作廢單的負數交易，視為退貨，${fmt(Math.abs(D.ret.amt))} 元已從營業額扣除，並計入交易筆數（客單價帶分布只算正向交易）。`:''),
     catNote,
     '折扣率＝折讓金額 ÷ 定價總額。客單件數＝銷售數量 ÷ 交易筆數。選單日時，增減與前一天比較。',
@@ -615,7 +648,7 @@ function initPage(){
     '同期比較：今年與去年都用「依小分類銷售統計表」的銷售金額，依表頭銷售日期自動判斷年份；只比營業額，不比折扣率與 POS 指標。中分類依內建對照（918 筆，與權責業績表 V12.2 相同）。成長率＝今年 ÷ 去年 − 1；貢獻度＝差額 ÷ 去年全店營業額。',
     '權責歸屬：小分類權責優先，沒有才用中分類權責；多人共同負責時用 [*] 扣除重複，未對應的列在 [null]，合計等於全店營業額。'].map(x=>`<li>${x}</li>`).join('');
 }
-function setDay(d){day=d;document.getElementById('daySel').value=d;renderKpis();renderHourly();}
+function setDay(d){if(!HAS_POS)d='all';day=d;document.getElementById('daySel').value=d;renderKpis();renderHourly();}
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{metric=+b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderHourly();});
 document.getElementById('clsFilter').onchange=renderRank; document.getElementById('topN').onchange=renderRank;
 const root=document.documentElement, mq=window.matchMedia('(prefers-color-scheme: dark)');
@@ -720,9 +753,24 @@ function parseCatB(rows,head,name){
   return {kind:'cat',fmt:'B',store:fm?fm[1]:'',storeName:'',range,rg:parseRange(range),data:out,sum:sumS,
     info:`${range?range.replace('銷售日期：','').replace(/ \d\d:\d\d:\d\d/g,''):'檔名沒有日期，區間未知'}・${out.length} 個小分類・${Math.round(sumS).toLocaleString()} 元・APOS 格式（日期與門市取自檔名）`};
 }
+// 沒有 POS：只用小分類表（今年／去年）＋權責對照產出
+function buildCatOnly(cat,pcat,rsp){
+  const cm={};
+  cat.forEach(f=>f.data.forEach(r=>{const c=cm[r.code]||(cm[r.code]={code:r.code,name:r.name,qty:0,list:0,disc:0,sales:0});c.qty+=r.q;c.list+=r.l;c.disc+=r.d;c.sales+=r.s;}));
+  const cats=Object.values(cm).map(c=>({...c,name:esc(c.name),cls:CLSMAP[c.code[0]]||'其他'}));
+  const cl={}; cats.forEach(c=>{const x=cl[c.cls]||(cl[c.cls]={name:c.cls,sales:0,qty:0,list:0,disc:0,n:0});x.sales+=c.sales;x.qty+=c.qty;x.list+=c.list;x.disc+=c.disc;x.n++;});
+  const cls=Object.values(cl).sort((a,b)=>b.sales-a.sales);
+  const catTotal={sales:cats.reduce((s,c)=>s+c.sales,0),list:cats.reduce((s,c)=>s+c.list,0),disc:cats.reduce((s,c)=>s+c.disc,0),qty:cats.reduce((s,c)=>s+c.qty,0)};
+  const pm={}; pcat.forEach(f=>f.data.forEach(r=>{const c=pm[r.code]||(pm[r.code]={code:r.code,name:esc(r.name),sales:0});c.sales+=r.s;}));
+  const catRanges=cat.map(f=>f.range), sp=spanOf(catRanges);
+  const s0=FILES.find(f=>f.status==='ok'&&f.storeName)||{}, code=(FILES.find(f=>f.status==='ok'&&f.store)||{}).store||'';
+  return {noPos:true,catSpanDays:sp?sp.n:1,store:esc(`${code} ${s0.storeName||''}`.trim()||'門市'),dayList:[],catRanges,
+    cls,cats,catTotal,recon:null,dup:0,unknownCls:cats.filter(c=>c.cls==='其他').length,demo:false,
+    prevCats:Object.values(pm),prevRanges:pcat.map(f=>f.range),resp:rsp?rsp.data:null,respName:rsp?rsp.name:''};
+}
 function buildData(){
   const pos=FILES.filter(f=>f.kind==='pos'&&f.status==='ok'), cat=FILES.filter(f=>f.kind==='cat'&&f.status==='ok'&&f.period!=='prev'), pcat=FILES.filter(f=>f.kind==='cat'&&f.status==='ok'&&f.period==='prev'), rsp=FILES.find(f=>f.kind==='resp'&&f.status==='ok');
-  if(!pos.length) return null;
+  if(!pos.length) return cat.length?buildCatOnly(cat,pcat,rsp):null;
   const seen=new Set(), rows=[]; let dup=0;
   pos.forEach(f=>f.data.forEach(r=>{if(seen.has(r.id)){dup++;return;}seen.add(r.id);rows.push(r);}));
   const voidO=rows.filter(r=>r.v), val=rows.filter(r=>!r.v&&r.a>=0), pool={}, rev=[], ret=[];
@@ -771,7 +819,7 @@ function renderAlert(){
   el.hidden=!msg.length; el.innerHTML=`<div>${msg.join('<br>')}</div>`;
   const src=document.getElementById('srcChip'), rc=document.getElementById('recChip');
   src.innerHTML=D.demo&&FILES.length?'<span class="chip demo">目前顯示示範資料（非上傳資料）</span>':D.demo?`<span class="chip demo">示範資料（虛擬）：${D.store.replace(/^\S+\s*/,'')} ${DAYS[0]}–${DAYS[ND-1]}</span>`:'<span class="chip ok">上傳資料</span>';
-  rc.innerHTML=(!D.demo&&D.prevCats&&D.prevCats.length?'<span class="chip prev">含去年同期</span> ':'')+(!D.demo&&D.resp&&D.resp.length?'<span class="chip resp">含權責</span> ':'')+(D.demo?'':!D.recon?'<span class="chip line">缺小分類表</span>':D.recon.ok?'<span class="chip ok">對帳一致</span>':'<span class="chip bad">對帳不一致</span>');
+  rc.innerHTML=(!D.demo&&D.prevCats&&D.prevCats.length?'<span class="chip prev">含去年同期</span> ':'')+(!D.demo&&D.resp&&D.resp.length?'<span class="chip resp">含權責</span> ':'')+(D.demo?'':D.noPos?'<span class="chip line">無 POS・只用小分類表</span>':!D.recon?'<span class="chip line">缺小分類表</span>':D.recon.ok?'<span class="chip ok">對帳一致</span>':'<span class="chip bad">對帳不一致</span>');
   document.getElementById('resetBtn').hidden=D.demo;
 }
 function renderFiles(){
@@ -818,12 +866,12 @@ function renderGenStatus(){
   const have=[n.pos&&`POS 交易明細 ${n.pos} 份`,n.cur&&`今年小分類表 ${n.cur} 份`,n.prev&&`去年小分類表 ${n.prev} 份`,n.resp&&'權責對照 1 份'].filter(Boolean).join('、');
   const badTxt=bad?`另有 <b>${bad} 份</b>未納入，原因見下方清單。`:'';
   if(!D.demo){
-    const opt=[!n.cur&&'今年小分類表（品類、排行、高折扣）',!n.prev&&'去年小分類表（同期比較）',!n.resp&&'權責對照（權責維度）'].filter(Boolean);
+    const opt=[!n.pos&&'POS 交易明細（交易筆數、客單價、時段、作廢、對帳）',!n.cur&&'今年小分類表（品類、排行、高折扣）',!n.prev&&'去年小分類表（同期比較）',!n.resp&&'權責對照（權責維度）'].filter(Boolean);
     el.className='genstat ok';
-    el.innerHTML=`<span class="gs-t">✓ 已使用上傳資料產出</span>使用：${have}。${opt.length?`可再補：${opt.join('、')}。`:''}${badTxt}`;
+    el.innerHTML=`<span class="gs-t">✓ 已使用上傳資料產出${D.noPos?'（只用小分類表，未含 POS）':''}</span>使用：${have}。${opt.length?`可再補：${opt.join('、')}。`:''}${badTxt}`;
   }else if(ok.length){
     el.className='genstat warn';
-    el.innerHTML=`<span class="gs-t">⚠ 尚未產出，目前仍顯示示範資料</span>已收到：${have}。還需要 <b>POS 交易明細</b>才能用上傳資料產出儀表板。${badTxt}`;
+    el.innerHTML=`<span class="gs-t">⚠ 尚未產出，目前仍顯示示範資料</span>已收到：${have}。還需要 <b>今年的「依小分類銷售統計表」</b>或 <b>POS 交易明細</b>，才能用上傳資料產出儀表板。${badTxt}`;
   }else{
     el.className='genstat err';
     el.innerHTML=`<span class="gs-t">✕ 上傳的檔案都無法使用，目前顯示示範資料</span>共 ${FILES.length} 份檔案未納入，原因見下方清單。`;
