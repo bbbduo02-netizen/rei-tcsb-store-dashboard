@@ -764,6 +764,9 @@ function sniff(rows,name){
   if(head.includes('負責區域')&&head.includes('編號')) return parseResp(rows,head,name);
   if(head.includes('代碼')&&head.includes('名稱')&&(head.includes('中分類')||head.includes('小分類'))) return parseRespB(rows,head,name);
   if(head.includes('小分類編號')&&head.includes('銷貨金額')) return parseCatB(rows,head,name);
+  // APOS 小分類表前面有表頭列（例如第 1 列是「銷售日期:2025/11/1~2025/11/17」）：在前 8 列找標題列
+  for(let i=1;i<Math.min(8,rows.length);i++){const h=(rows[i]||[]).map(v=>String(v==null?'':v).trim());
+    if(h.includes('小分類編號')&&h.includes('銷貨金額')) return parseCatB(rows.slice(i),h,name,rows.slice(0,i));}
   const top=rows.slice(0,8).map(r=>(r||[]).map(v=>String(v==null?'':v)).join(' '));
   if(top.some(s=>s.includes('依小分類'))) return parseCat(rows,name);
   if(top.some(s=>s.includes('依結帳日期'))||(head.includes('日期')&&head.includes('交易筆數')&&head.includes('銷貨金額'))) return parseDaily(rows,name);
@@ -846,7 +849,13 @@ function rangeFromName(n){
   if(m){const last=new Date(+m[1],+m[2],0).getDate();return `銷售日期：${m[1]}-${m[2]}-01 00:00:00 ~ ${m[1]}-${m[2]}-${pad(last)} 23:59:59`;}
   return '';
 }
-function parseCatB(rows,head,name){
+// 檔案內的「銷售日期」：接受 2025/11/1~2025/11/17、2025-11-01 ~ 2025-11-17，全形或半形冒號
+function rangeFromText(lines){
+  for(const r of lines||[])for(const v of (r||[])){const m=String(v==null?'':v).match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})[^~～\d]*[~～]\s*(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+    if(m)return `銷售日期：${m[1]}-${pad(+m[2])}-${pad(+m[3])} 00:00:00 ~ ${m[4]}-${pad(+m[5])}-${pad(+m[6])} 23:59:59`;}
+  return '';
+}
+function parseCatB(rows,head,name,pre){
   const ix=k=>head.indexOf(k), pick=(...ks)=>{for(const k of ks){const i=ix(k);if(i>=0)return i;}return -1;};
   const I={c:ix('小分類編號'),n:ix('小分類名稱'),q:pick('銷貨數量','銷售數量'),l:pick('定價','定價總額'),d:pick('折扣金額','折讓金額'),s:ix('銷貨金額')};
   if(I.c<0||I.q<0||I.s<0) return {kind:'bad',status:'小分類表欄位不完整（需要小分類編號、銷貨數量、銷貨金額）'};
@@ -858,9 +867,9 @@ function parseCatB(rows,head,name){
     out.push({code:code.padStart(4,'0'),name:I.n>=0?String(r[I.n]==null?'':r[I.n]).trim():'',q:toNum(r[I.q]),l,d,s});
   }
   if(!out.length) return {kind:'bad',status:'小分類表沒有資料列'};
-  const range=rangeFromName(name), fm=name.match(/_ST(\d+)/i), sumS=out.reduce((a,b)=>a+b.s,0);
+  const rIn=rangeFromText(pre), range=rIn||rangeFromName(name), fm=name.match(/_ST(\d+)/i), sumS=out.reduce((a,b)=>a+b.s,0);
   return {kind:'cat',fmt:'B',store:fm?fm[1]:'',storeName:'',range,rg:parseRange(range),data:out,sum:sumS,
-    info:`${range?range.replace('銷售日期：','').replace(/ \d\d:\d\d:\d\d/g,''):'檔名沒有日期，區間未知'}・${out.length} 個小分類・${Math.round(sumS).toLocaleString()} 元・APOS 格式（日期與門市取自檔名）`};
+    info:`${range?range.replace('銷售日期：','').replace(/ \d\d:\d\d:\d\d/g,''):'檔名沒有日期，區間未知'}・${out.length} 個小分類・${Math.round(sumS).toLocaleString()} 元・APOS 格式（${rIn?'日期取自檔案、門市取自檔名':'日期與門市取自檔名'}）`};
 }
 // 沒有 POS：只用小分類表（今年／去年）＋權責對照產出
 function buildCatOnly(cat,pcat,rsp,prevOnly){
