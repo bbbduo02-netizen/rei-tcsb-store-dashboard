@@ -705,11 +705,11 @@ function initPage(){
   const sel=document.getElementById('daySel');
   if(HAS_TX){
     const f=D.dayList[0], l=D.dayList[ND-1], src=HAS_POS?'POS 交易明細':'依結帳日期銷售統計表';
-    document.getElementById('meta').textContent=(D.demo?'示範資料（虛擬，非上傳資料）・':'')+`資料期間 ${f.date.slice(0,4)}/${f.label}`+(ND>1?` – ${l.label}`:'')+(HAS_CAT?`・${src}＋${D.prevOnly?'去年同期小分類表':'小分類銷售統計表'}`:`・${src}`)+extra+(HAS_POS?'':'・未提供 POS 交易明細');
+    document.getElementById('meta').textContent=`資料期間 ${f.date.slice(0,4)}/${f.label}`+(ND>1?`– ${l.label}`:'');
     sel.innerHTML=`<option value="all">合計（${ND} 日）</option>`+D.dayList.map(x=>`<option value="${x.key}">${x.label}</option>`).join('');
     sel.disabled=false;
   }else{
-    document.getElementById('meta').textContent=`資料期間 ${spanTxt(spanOf(D.catRanges))}・`+(D.prevOnly?'去年同期小分類表（目前只有去年）':'小分類銷售統計表')+`${extra}・未提供 POS 交易明細`;
+    document.getElementById('meta').textContent=`資料期間 ${spanTxt(spanOf(D.catRanges))}`;
     sel.innerHTML=`<option value="all">合計（${ND} 日）</option>`; sel.disabled=true;
   }
   sel.value=day; sel.onchange=()=>setDay(sel.value);
