@@ -291,6 +291,42 @@ details.more .inner{margin-top:12px;display:flex;flex-direction:column;gap:12px}
 .chip.prev{background:var(--c-none);color:var(--text-inverse)}
 .chip.resp{background:var(--c-3c);color:var(--ink-on-light)}
 .yneed{font-size:13px;color:var(--text-secondary);margin:0;line-height:1.8}
+
+/* c6 重點警示與建議（TCS 數據色彩：紅漲綠跌） */
+:root{--data-up:#b3412e;--data-down:#3f6a35;--data-flat:#7a6f5c;--data-up-bg:#f3e1da;--data-down-bg:#e2eadb;--data-flat-bg:#ebe5d8}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--data-up:#e8806a;--data-down:#86b06c;--data-flat:#c9b79c;--data-up-bg:#3a2420;--data-down-bg:#22301f;--data-flat-bg:#2e2a22}}
+:root[data-theme="dark"]{--data-up:#e8806a;--data-down:#86b06c;--data-flat:#c9b79c;--data-up-bg:#3a2420;--data-down-bg:#22301f;--data-flat-bg:#2e2a22}
+.iup{color:var(--data-up)} .idn{color:var(--data-down)}
+.ins-head{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ibadge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:var(--radius-sm);font-size:14px;font-weight:700;letter-spacing:.1em;color:var(--text-inverse);flex:none}
+.ibadge.up{background:var(--data-up)} .ibadge.down{background:var(--data-down)} .ibadge.flat{background:var(--data-flat)}
+:root[data-theme="dark"] .ibadge{color:#12140f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ibadge{color:#12140f}}
+.ins-verdict{margin:0;font-size:15px;line-height:1.8;color:var(--text-body);flex:1;min-width:240px}
+.ins-verdict b{color:var(--text-primary)} .ins-verdict b.iup{color:var(--data-up)} .ins-verdict b.idn{color:var(--data-down)}
+.ins-pri{border:1px solid var(--rule-line);background:var(--background-cream);padding:14px 18px}
+.ins-pri h3,.ins-col h3{margin:0 0 8px;font-size:14px;font-weight:500;color:var(--text-primary);letter-spacing:.08em}
+.ins-pri ol{margin:0;padding:0;list-style:none;counter-reset:pri;display:flex;flex-direction:column;gap:8px}
+.ins-pri li{counter-increment:pri;display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;font-size:14px;line-height:1.7}
+.ins-pri li::before{content:counter(pri);width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;background:var(--tag-bg);color:var(--text-inverse);font-size:12px;border-radius:var(--radius-sm);margin-top:2px}
+.ins-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media (max-width:760px){.ins-grid{grid-template-columns:minmax(0,1fr)}}
+.ins-col h3 small{font-size:12px;font-weight:400;color:var(--text-secondary);margin-left:6px}
+.ins-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.icard{border:1px solid var(--rule-line);border-left:4px solid var(--data-flat);background:var(--background-off-white);padding:10px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.icard.dn{border-left-color:var(--data-down)} .icard.up{border-left-color:var(--data-up)}
+.icard .r1{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:14px}
+.icard .r1 .nm{font-weight:500;color:var(--text-primary);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icard .r1 .code{font-size:11px;color:var(--text-secondary);margin-right:6px}
+.icard .r1 .dv{font-weight:700;white-space:nowrap}
+.icard .r2,.icard .r3{font-size:12px;color:var(--text-secondary);line-height:1.6}
+.icard .r3 b{font-weight:500;color:var(--text-body)}
+.icard .adv{margin-top:4px;font-size:13px;line-height:1.65;color:var(--text-body);display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.itag{display:inline-block;padding:1px 8px;border-radius:var(--radius-sm);font-size:12px;font-weight:500;white-space:nowrap;flex:none}
+.itag.dn{background:var(--data-down-bg);color:var(--data-down)} .itag.up{background:var(--data-up-bg);color:var(--data-up)} .itag.warn{background:var(--tag-bg);color:var(--text-inverse)}
+.ins-empty{font-size:13px;color:var(--text-secondary);margin:0}
+.ins-foot{margin:0;font-size:12px;color:var(--text-secondary);line-height:1.7}
+.ins-caution{margin:0;font-size:13px;color:var(--accent-orange-text);line-height:1.7}
 </style>
 
 <header class="tcs-header">
@@ -331,6 +367,21 @@ details.more .inner{margin-top:12px;display:flex;flex-direction:column;gap:12px}
   </section>
 
   <div class="alert" id="alert" role="alert" hidden></div>
+
+  <section class="panel" id="insPanel" aria-labelledby="insTitle">
+    <div class="ph"><h2 id="insTitle">重點警示與建議</h2><span class="sub">依同期比較（小分類表營業額）・中分類衰退／成長 TOP 5</span></div>
+    <p class="yneed" id="insNeed" hidden></p>
+    <div id="insBody" style="display:flex;flex-direction:column;gap:var(--space-4)">
+      <div class="ins-head"><span class="ibadge" id="insBadge"></span><p class="ins-verdict" id="insVerdict"></p></div>
+      <p class="ins-caution" id="insCaution" hidden></p>
+      <div class="ins-pri"><h3>本期優先處理</h3><ol id="insPri"></ol></div>
+      <div class="ins-grid">
+        <div class="ins-col"><h3>衰退最多<small>依差額排序</small></h3><ul class="ins-list" id="insDown"></ul></div>
+        <div class="ins-col"><h3>成長最多<small>依差額排序</small></h3><ul class="ins-list" id="insUp"></ul></div>
+      </div>
+      <p class="ins-foot">判讀依據只有營業額（今年 vs 去年同期的小分類表），沒有庫存、來客與檔期資料，所以建議是「要先去查的方向」，不是結論。貢獻度＝差額 ÷ 去年全店營業額。燈號：成長率 ≥ +5% 成長、≤ −5% 衰退，其餘持平。</p>
+    </div>
+  </section>
 
   <section class="kpis" id="kpis" aria-label="關鍵指標"></section>
 
@@ -740,7 +791,7 @@ mq.addEventListener&&mq.addEventListener('change',paintBtn);
 paintBtn();
 function renderAll(){
   derive(); day='all'; initPage();
-  renderYoy();renderKpis();renderDaily();renderMonth();renderAnom();renderPay();renderHourly();renderBands();renderCls();renderRank();renderWatch();renderVoids();renderAlert();
+  renderYoy();renderInsight();renderKpis();renderDaily();renderMonth();renderAnom();renderPay();renderHourly();renderBands();renderCls();renderRank();renderWatch();renderVoids();renderAlert();
 }
 // ---- Upload branch: parse xlsx in the browser and rebuild D ----
 const WK='日一二三四五六';
@@ -1288,6 +1339,75 @@ function renderYoyOne(Y,one,val,sideTxt){
   s+=one==='prev'?' 放入今年的小分類表後會改成去年 vs 今年的比較。':' 放入去年同期的小分類表後會改成去年 vs 今年的比較。';
   document.getElementById('yoyInsight').innerHTML=s;
   renderYTable(Y,gs);
+}
+
+// ---- c6 重點警示與建議 ----
+function insOwners(Y,midKey){
+  if(!Y.own)return [];
+  const m=new Map();Y.own.forEach(r=>{if(r.midKey===midKey&&r.ok!=='[null]'&&r.ok!=='[*]')m.set(r.ok,r.on);});
+  return [...m.values()];
+}
+function insAnalyze(x,T,dir){
+  // x: 中分類群組（rows=小分類）；dir: 'dn' 或 'up'
+  const subs=x.rows.map(r=>({code:r.code,name:r.small||r.name,cur:r.cur,prev:r.prev,d:r.cur-r.prev}));
+  const g=x.prev>0?x.d/x.prev:null;
+  if(dir==='dn'){
+    const neg=subs.filter(s=>s.d<0).sort((a,b)=>a.d-b.d), negSum=neg.reduce((a,s)=>a+s.d,0)||-1;
+    const top=neg.slice(0,2), gone=neg.filter(s=>s.cur<=0&&s.prev>0).slice(0,2);
+    let tag,adv;
+    if(gone.length&&top.some(t=>gone.includes(t))){const gn=gone.map(s=>`「${s.name}」`).join('、');tag='疑似斷貨／下架';adv=`${gn}去年有賣、今年 0，先查庫存與商品狀態（是否缺貨、停售、條碼更換）。`;}
+    else if(neg[0]&&neg[0].d/negSum>=0.7){tag='單點問題';adv=`跌幅有 ${pct(neg[0].d/negSum,0)} 來自「${neg[0].name}」，聚焦這個小分類：查庫存、陳列位置與去年同期是否有檔期。`;}
+    else{tag='整類需求下滑';adv=`跌幅分散在 ${neg.length} 個小分類，偏向整類需求下滑，評估陳列面積與訂貨量是否下修。`;}
+    const big=g!==null&&g<=-0.3;
+    return {subs:top,tag,adv,big,g};
+  }
+  const pos=subs.filter(s=>s.d>0).sort((a,b)=>b.d-a.d), posSum=pos.reduce((a,s)=>a+s.d,0)||1;
+  const top=pos.slice(0,2), nw=pos.filter(s=>s.prev<=0&&s.cur>0);
+  let tag,adv;
+  if(nw.length&&top.some(t=>nw.includes(t))){tag='新品帶動';adv=`${nw.slice(0,2).map(s=>`「${s.name}」`).join('、')}是今年新增的銷售，追蹤後續週次是否持續，並確認補貨。`;}
+  else if(pos[0]&&pos[0].d/posSum>=0.7){tag='單品拉動';adv=`成長有 ${pct(pos[0].d/posSum,0)} 來自「${pos[0].name}」，確認庫存跟得上，考慮加訂、擴大陳列。`;}
+  else{tag='整類成長';adv='多個小分類一起成長，確認庫存跟得上，考慮加訂、擴大陳列面積。';}
+  return {subs:top,tag,adv,big:false,g};
+}
+function renderInsight(){
+  const need=document.getElementById('insNeed'), body=document.getElementById('insBody');
+  const Y=D.yoy, hasPrev=D.prevCats&&D.prevCats.length;
+  if(!HAS_CAT||!Y||Y.one||!hasPrev||D.prevOnly){
+    body.hidden=true;need.hidden=false;
+    need.innerHTML='需要<b>今年</b>與<b>去年同期</b>的「依小分類銷售統計表」才能產生衰退／成長警示與建議。';
+    return;
+  }
+  body.hidden=false;need.hidden=true;
+  const T=Y.tot, diff=T.cur-T.prev, g=gpct(T.cur,T.prev);
+  const lv=g===null?'flat':g>=0.05?'up':g<=-0.05?'down':'flat';
+  const b=document.getElementById('insBadge');b.className='ibadge '+lv;b.textContent=lv==='up'?'▲ 成長':lv==='down'?'▼ 衰退':'■ 持平';
+  const mids=grp(Y.items.filter(r=>r.mapped&&r.code!=='0000'),r=>r.midKey,r=>({code:r.mid,name:r.midName,cls:r.cls,midKey:r.midKey})).map(x=>({...x,d:x.cur-x.prev}));
+  const dnAll=mids.filter(x=>x.d<0).sort((a,b)=>a.d-b.d), upAll=mids.filter(x=>x.d>0).sort((a,b)=>b.d-a.d);
+  const dn=dnAll.slice(0,5), up=upAll.slice(0,5);
+  const dnSum=dnAll.reduce((a,x)=>a+x.d,0), dn5=dn.reduce((a,x)=>a+x.d,0);
+  const gtxt=g===null?'—':(g>=0?'+':'−')+pct(Math.abs(g));
+  let v=`今年 <b class="num">${fmt(T.cur)}</b> 元，比去年同期${diff>=0?'增加':'減少'} <b class="num ${diff>=0?'iup':'idn'}">${fmt(Math.abs(diff))} 元（${gtxt}）</b>。中分類 ${dnAll.length} 個衰退、${upAll.length} 個成長`;
+  if(dnAll.length){const c=dnSum?dn5/dnSum:0;v+=`；衰退前 ${dn.length} 名合計 <span class="num idn">${sgn(dn5)}</span> 元，佔全部跌幅 ${pct(c,0)}，${c>=0.6?'問題<b>集中</b>，先處理這幾類效益最大':'問題<b>分散</b>，需要逐類檢視'}`;}
+  document.getElementById('insVerdict').innerHTML=v+'。';
+  const cau=[];
+  if(Y.dayMismatch)cau.push(`今年 ${Y.cs.n} 日、去年 ${Y.ps.n} 日，天數不同，成長率會失真。`);
+  if(Y.cs&&Y.ps&&!/對齊/.test(Y.align))cau.push(`同期區間沒有對齊（${Y.align}），假日分布不同會影響判讀。`);
+  const ce=document.getElementById('insCaution');ce.hidden=!cau.length;ce.innerHTML=cau.length?'▲ 判讀前先確認：'+cau.join(''):'';
+  const card=(x,dir)=>{
+    const a=insAnalyze(x,T,dir), own=insOwners(Y,x.midKey);
+    const subTxt=a.subs.map(s=>`${s.name} <span class="num ${s.d<0?'idn':'iup'}">${sgn(s.d)}</span>${s.prev<=0?'（新增）':s.cur<=0?'（今年 0）':''}`).join('、');
+    return `<li class="icard ${dir}"><div class="r1"><span class="nm"><i class="cdot" style="background:${clsColor[x.cls]||'var(--c-none)'}"></i><span class="code num">${x.code}</span>${x.name}</span><span class="dv num ${dir==='dn'?'idn':'iup'}">${sgn(x.d)}</span></div>`+
+      `<div class="r2 num">去年 ${fmt(x.prev)} → 今年 ${fmt(x.cur)}・${a.g===null?'新增':(a.g>=0?'+':'−')+pct(Math.abs(a.g))}・貢獻度 ${T.prev?(x.d>=0?'+':'−')+pct(Math.abs(x.d/T.prev),2):'—'}</div>`+
+      (subTxt?`<div class="r3">主要影響：<b>${subTxt}</b></div>`:'')+
+      (own.length?`<div class="r3">權責：<b>${own.slice(0,3).join('、')}${own.length>3?` 等 ${own.length} 位`:''}</b></div>`:'')+
+      `<div class="adv"><span class="itag ${dir}">${a.tag}</span>${a.big?'<span class="itag warn">大幅衰退</span>':''}<span>${a.adv}${a.big?'跌幅超過 30%，也確認陳列位置與檔期是否異動。':''}</span></div></li>`;
+  };
+  document.getElementById('insDown').innerHTML=dn.map(x=>card(x,'dn')).join('')||'<li class="ins-empty">沒有衰退的中分類。</li>';
+  document.getElementById('insUp').innerHTML=up.map(x=>card(x,'up')).join('')||'<li class="ins-empty">沒有成長的中分類。</li>';
+  // 優先處理 3 件：衰退依差額，不足以成長補
+  const pick=[...dn.slice(0,3).map(x=>[x,'dn']),...up.map(x=>[x,'up'])].slice(0,3);
+  document.getElementById('insPri').innerHTML=pick.map(([x,dir])=>{const a=insAnalyze(x,T,dir),own=insOwners(Y,x.midKey);
+    return `<li><span><b>${x.code} ${x.name}</b>（<span class="num ${dir==='dn'?'idn':'iup'}">${sgn(x.d)}</span> 元，${a.tag}）：${a.adv}${own.length?`<span style="color:var(--text-secondary)">負責：${own.slice(0,2).join('、')}</span>`:''}</span></li>`;}).join('')||'<li><span>本期沒有需要特別處理的中分類。</span></li>';
 }
 function yRow(x,lv,key,T,exp){
   const d=x.cur-x.prev,gg=gpct(x.cur,x.prev),tg=exp===undefined?(lv?'<span class="tgs"></span>':''):`<button class="tg" type="button" data-yk="${encodeURIComponent(key)}" aria-expanded="${exp}" aria-label="${exp?'收合':'展開'} ${x.name}">${exp?'−':'＋'}</button>`;
