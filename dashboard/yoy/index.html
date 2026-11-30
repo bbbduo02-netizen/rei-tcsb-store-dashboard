@@ -380,23 +380,6 @@ details.more .inner{margin-top:12px;display:flex;flex-direction:column;gap:12px}
   </section>
   <section class="kpis" id="kpis" aria-label="關鍵指標"></section>
 
-  <section class="panel" aria-label="資料來源">
-    <div class="ph"><h2>資料來源</h2><div class="ustat"><span id="srcChip"></span><span id="recChip"></span><button class="xbtn" id="resetBtn" type="button" hidden>清除上傳，回到示範資料</button></div></div>
-    <div class="upl">
-      <label class="drop" id="drop" for="fileIn">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20h2v-9.2l3.6 3.6 1.4-1.4-6-6-6 6 1.4 1.4 3.6-3.6zM4 4h16v2H4z"/></svg>
-        <b>拖放 xlsx 到這裡，或點選檔案</b>
-        <span>可一次選多個，也可以分次加入<br>依結帳日期銷售統計（今年／去年同期）、小分類銷售統計（今年／去年同期）、權責對照（A／B 兩種格式）<br>新舊兩種匯出格式都可以</span>
-        <input type="file" id="fileIn" accept=".xlsx,.csv" multiple>
-      </label>
-      <div class="flist">
-        <div id="genStatus" class="genstat" role="status" aria-live="polite" hidden></div>
-        <div id="flist"></div>
-        <p class="insight" style="margin-top:10px">檔案只在你的瀏覽器裡解析，不會上傳到任何地方；重新整理頁面就會清空。一次只能放同一門市的檔案。小分類表依表頭銷售日期自動分成今年與去年同期；權責對照會記在這個瀏覽器，共用電腦用完請按「移除」。</p>
-      </div>
-    </div>
-  </section>
-
   <div class="alert" id="alert" role="alert" hidden></div>
 
   <section class="panel" id="insPanel" aria-labelledby="insTitle">
@@ -411,6 +394,23 @@ details.more .inner{margin-top:12px;display:flex;flex-direction:column;gap:12px}
         <div class="ins-col"><h3>成長最多<small>依差額排序</small></h3><ul class="ins-list" id="insUp"></ul></div>
       </div>
       <p class="ins-foot">判讀依據只有營業額（今年 vs 去年同期的小分類表），沒有庫存、來客與檔期資料，所以建議是「要先去查的方向」，不是結論。貢獻度＝差額 ÷ 去年全店營業額。燈號：成長率 ≥ +5% 成長、≤ −5% 衰退，其餘持平。</p>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="資料來源">
+    <div class="ph"><h2>資料來源</h2><div class="ustat"><span id="srcChip"></span><span id="recChip"></span><button class="xbtn" id="resetBtn" type="button" hidden>清除上傳，回到示範資料</button></div></div>
+    <div class="upl">
+      <label class="drop" id="drop" for="fileIn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20h2v-9.2l3.6 3.6 1.4-1.4-6-6-6 6 1.4 1.4 3.6-3.6zM4 4h16v2H4z"/></svg>
+        <b>拖放 xlsx 到這裡，或點選檔案</b>
+        <span>可一次選多個，也可以分次加入<br>依結帳日期銷售統計（今年／去年同期）、小分類銷售統計（今年／去年同期）、權責對照（A／B 兩種格式）<br>新舊兩種匯出格式都可以</span>
+        <input type="file" id="fileIn" accept=".xlsx,.csv" multiple>
+      </label>
+      <div class="flist">
+        <div id="genStatus" class="genstat" role="status" aria-live="polite" hidden></div>
+        <div id="flist"></div>
+        <p class="insight" style="margin-top:10px">檔案只在你的瀏覽器裡解析，不會上傳到任何地方；重新整理頁面就會清空。一次只能放同一門市的檔案。小分類表依表頭銷售日期自動分成今年與去年同期；權責對照會記在這個瀏覽器，共用電腦用完請按「移除」。</p>
+      </div>
     </div>
   </section>
 
@@ -503,7 +503,6 @@ details.more .inner{margin-top:12px;display:flex;flex-direction:column;gap:12px}
     <details class="more"><summary>展開品類明細</summary><div class="inner"><div class="tablebox"><table id="clsTable"></table></div></div></details>
   </section>
 
-  <div class="grid2b">
     <section class="panel needcat">
       <p class="needmsg">需要「依小分類銷售統計表」才能顯示小分類排行。</p>
       <div class="ph"><h2>小分類排行</h2>
@@ -518,16 +517,6 @@ details.more .inner{margin-top:12px;display:flex;flex-direction:column;gap:12px}
         <div class="controls"><label for="topN">名次</label><select id="topN"><option>20</option><option>50</option><option value="999">全部</option></select><span>點欄位標題可切換排序</span></div>
         <div class="tablebox"><table id="rank"></table></div></div></details>
     </section>
-    <section class="panel needcat">
-      <p class="needmsg">需要「依小分類銷售統計表」才能顯示高折扣警示。</p>
-      <div class="ph"><h2>高折扣警示</h2><span class="sub">折扣率 ≥ 30%・銷售額 ≥ 2,000</span></div>
-      <div class="legend"><span><i style="background:var(--text-secondary);border-radius:50%"></i>定價總額</span><span><i style="background:var(--brand-forest-green);border-radius:50%"></i>實收金額</span><span><i style="background:var(--accent-orange);height:2px;vertical-align:3px"></i>折讓</span></div>
-      <div class="db" id="dumbbell"></div>
-      <div class="dbaxis num" id="dbAxis"></div>
-      <details class="more"><summary>展開折扣明細</summary><div class="inner"><ul class="watch" id="watch"></ul></div></details>
-      <p class="insight">全店平均折扣率 <b class="num" id="avgDisc"></b>。名單上的品項，建議確認是促銷檔期設定，還是組合價、會員價疊加造成。</p>
-    </section>
-  </div>
 
   <div class="note">
     <b>口徑說明</b>
@@ -695,17 +684,6 @@ function renderRank(){
   });
 }
 
-function renderWatch(){
-  if(!HAS_CAT) return;
-  const rows=D.cats.map(c=>({...c,dr:c.list?c.disc/c.list:0})).filter(c=>c.dr>=.3&&c.sales>=2000).sort((a,b)=>b.disc-a.disc);
-  document.getElementById('watch').innerHTML=rows.map(r=>
-    `<li><span class="nm"><span class="code num">${r.code}</span>${r.name} <span class="pill"><i class="cdot" style="background:${clsColor[r.cls]}"></i>${r.cls}</span></span><span class="rt num">${pct(r.dr,0)}</span><span class="ds num">定價 ${fmt(r.list)} → 實收 ${fmt(r.sales)}・折讓 ${fmt(r.disc)}・${fmt(r.qty)} 件</span></li>`).join('')||'<li>沒有符合條件的小分類</li>';
-  document.getElementById('avgDisc').textContent=pct(discRate);
-  const mx=Math.max(5000,Math.ceil(Math.max(0,...rows.map(r=>r.list))/5000)*5000);
-  document.getElementById('dumbbell').innerHTML=rows.map(r=>`<span class="nm" title="${r.code} ${r.name}">${r.name}</span><div class="ln"><div class="seg2" style="left:${r.sales/mx*100}%;width:${r.disc/mx*100}%"></div><span class="dot" style="left:${r.sales/mx*100}%;background:var(--brand-forest-green)" title="實收 ${fmt(r.sales)}"></span><span class="dot" style="left:${r.list/mx*100}%;background:var(--text-secondary)" title="定價 ${fmt(r.list)}"></span></div><span class="rt num">${pct(r.dr,0)}</span>`).join('');
-  document.getElementById('dbAxis').innerHTML=[0,mx/2,mx].map(v=>`<span>${fmt(v)}</span>`).join('');
-}
-
 function initPage(){
   const st=D.store.match(/^(\S+)\s*(.*)$/)||[0,D.store,''];
   document.getElementById('storeTag').textContent='門市 '+st[1];
@@ -724,7 +702,7 @@ function initPage(){
   sel.value=day; sel.onchange=()=>setDay(sel.value);
   document.getElementById('clsFilter').innerHTML='<option value="">全部</option>'+(D.cls||[]).map(c=>`<option>${c.name}</option>`).join('');
   document.getElementById('clsSub').textContent='依小分類代號首碼歸大類・'+catPeriod;
-  const catNote=HAS_CAT?`小分類統計表共 ${D.catRanges.length} 份（${D.catRanges.map(r=>r.replace('銷售日期：','').replace(/ \d\d:\d\d:\d\d/g,'')).join('；')}），依小分類代號合併。${HAS_POS?'表頭區間以 POS 實際有交易的日期為準。':D.hasDaily?'KPI 期間以結帳日期表為準，品類區塊以小分類表表頭的銷售日期為準。':'期間以小分類表表頭的銷售日期為準。'}品類與折扣是${catPeriod}的合計，切換日期不影響這兩區。`:'未提供小分類統計表，品類、排行、高折扣與折扣率不顯示。';
+  const catNote=HAS_CAT?`小分類統計表共 ${D.catRanges.length} 份（${D.catRanges.map(r=>r.replace('銷售日期：','').replace(/ \d\d:\d\d:\d\d/g,'')).join('；')}），依小分類代號合併。${HAS_POS?'表頭區間以 POS 實際有交易的日期為準。':D.hasDaily?'KPI 期間以結帳日期表為準，品類區塊以小分類表表頭的銷售日期為準。':'期間以小分類表表頭的銷售日期為準。'}品類與折扣是${catPeriod}的合計，切換日期不影響這兩區。`:'未提供小分類統計表，品類、排行、折扣率不顯示。';
   document.getElementById('notes').innerHTML=[
     D.hasDaily?`營業額、交易筆數與銷售數量取自依結帳日期銷售統計表（${ND} 天，合計 ${fmt(D.total.sales)} 元）。`+(D.recon?(D.recon.ok?`與小分類表重疊的 ${D.recon.ovDays} 天對帳一致。`:'與小分類表對帳不一致，請見頁首警示。'):'')+(D.dailyInc&&D.dailyInc.length?` ${D.dailyInc.map(x=>x.slice(5)).join('、')} 是列印當天、還沒結束，不列入。`:''):
     `未提供依結帳日期銷售統計表：營業額、銷售數量與折扣率都取自${D.prevOnly?'去年同期':'今年'}小分類表合計（${fmt(D.catTotal.sales)} 元），交易筆數、客單價與每日分析不顯示，也無法對帳。`,
@@ -746,7 +724,7 @@ mq.addEventListener&&mq.addEventListener('change',paintBtn);
 paintBtn();
 function renderAll(){
   derive(); day='all'; initPage();
-  renderYoy();renderInsight();renderKpis();renderDaily();renderDecision();renderMonth();renderAnom();renderPay();renderCls();renderRank();renderWatch();renderAlert();
+  renderYoy();renderInsight();renderKpis();renderDaily();renderDecision();renderMonth();renderAnom();renderPay();renderCls();renderRank();renderAlert();
 }
 // ---- Upload branch: parse xlsx in the browser and rebuild D ----
 const WK='日一二三四五六';
@@ -1074,7 +1052,7 @@ function renderGenStatus(){
   const have=[n.daily&&`結帳日期表 ${n.daily} 份`,n.pdaily&&`去年結帳日期表 ${n.pdaily} 份`,n.cur&&`今年小分類表 ${n.cur} 份`,n.prev&&`去年小分類表 ${n.prev} 份`,n.resp&&'權責對照 1 份'].filter(Boolean).join('、');
   const badTxt=bad?`另有 <b>${bad} 份</b>未納入，原因見下方清單。`:'';
   if(!D.demo){
-    const opt=[!n.daily&&'依結帳日期銷售統計表（交易筆數、客單價、每日分析、對帳）',n.daily&&!n.pdaily&&'去年結帳日期表（決策 KPI、每日同期比較）',!n.cur&&(n.prev?'今年小分類表（同期比較）':'今年小分類表（品類、排行、高折扣）'),!n.prev&&n.cur&&'去年小分類表（同期比較）',!n.resp&&'權責對照（權責維度）'].filter(Boolean);
+    const opt=[!n.daily&&'依結帳日期銷售統計表（交易筆數、客單價、每日分析、對帳）',n.daily&&!n.pdaily&&'去年結帳日期表（決策 KPI、每日同期比較）',!n.cur&&(n.prev?'今年小分類表（同期比較）':'今年小分類表（品類、排行）'),!n.prev&&n.cur&&'去年小分類表（同期比較）',!n.resp&&'權責對照（權責維度）'].filter(Boolean);
     el.className='genstat ok';
     el.innerHTML=`<span class="gs-t">✓ 已使用上傳資料產出${D.prevOnly?'（只有去年同期小分類表，數字是去年的）':D.hasDaily?'':'（只用小分類表）'}</span>使用：${have}。${opt.length?`可再補：${opt.join('、')}。`:''}${badTxt}`;
   }else if(ok.length){
