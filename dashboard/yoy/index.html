@@ -90,6 +90,29 @@ body{background:var(--background-cream);color:var(--text-body);font-family:var(-
 @media (max-width:1000px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi:nth-child(4){border-left:0}.kpi:nth-child(n+4){border-top:1px solid var(--rule-line)}}
 @media (max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(n){border-left:0;border-top:1px solid var(--rule-line)}.kpi:nth-child(-n+2){border-top:0}.kpi:nth-child(even){border-left:1px solid var(--rule-line)}}
 
+/* c7 決策 KPI */
+.kpis.k5{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:1000px){.kpis.k5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.kpis.k5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi .ly{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.kpi .lt{display:inline-block;padding:0 6px;margin-left:6px;font-size:11px;border-radius:var(--radius-sm);color:var(--text-inverse);vertical-align:1px}
+.kpi .lt.up{background:var(--data-up)} .kpi .lt.down{background:var(--data-down)} .kpi .lt.flat{background:var(--data-flat)}
+.kpi .grp{font-size:11px;color:var(--text-secondary);letter-spacing:.05em}
+.dec-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:var(--space-7);margin-top:var(--space-5)}
+@media (max-width:900px){.dec-grid{grid-template-columns:minmax(0,1fr)}}
+.wf{display:flex;flex-direction:column;gap:10px}
+.wf-row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 7.5em;align-items:center;gap:10px;font-size:13px}
+.wf-row .nm{color:var(--text-primary)} .wf-row .val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wf-track{position:relative;height:18px;background:var(--background-off-white);border:1px solid var(--rule-line)}
+.wf-track .mid{position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--text-secondary)}
+.wf-track .bar{position:absolute;top:2px;bottom:2px}
+.wf-track .bar.up{background:var(--data-up)} .wf-track .bar.down{background:var(--data-down)}
+.wf-row.tot{border-top:1px solid var(--rule-line);padding-top:10px;font-weight:700}
+.dec-verdict{font-size:15px;line-height:1.7;margin:0}
+.dec-todo{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.6}
+.dec-todo li{padding-left:16px;position:relative}
+.dec-todo li::before{content:"";position:absolute;left:0;top:.55em;width:8px;height:7px;background:var(--accent-orange);clip-path:polygon(0 0,100% 50%,0 100%)}
+.dec-foot{font-size:12px;color:var(--text-secondary);margin:var(--space-4) 0 0;line-height:1.6}
 .grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:var(--space-7)}
 .grid2b{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--space-7)}
 @media (max-width:900px){.grid2,.grid2b{grid-template-columns:minmax(0,1fr)}}
@@ -349,6 +372,17 @@ details.more .inner{margin-top:12px;display:flex;flex-direction:column;gap:12px}
     </div>
   </section>
 
+  <section class="panel" id="decPanel" aria-labelledby="decTitle" hidden>
+    <div class="ph"><h2 id="decTitle">決策 KPI</h2><span class="sub" id="decSub"></span></div>
+    <div class="kpis k5" id="decKpis" style="margin-top:var(--space-4)"></div>
+    <div class="dec-grid">
+      <div><p class="ctitle">營業額拆解：來客 × 客單件數 × 件單價</p><div class="wf" id="decWf"></div></div>
+      <div><div class="ins-head"><span class="ibadge" id="decBadge"></span></div><p class="dec-verdict" id="decVerdict" style="margin-top:10px"></p><ul class="dec-todo" id="decTodo"></ul></div>
+    </div>
+    <p class="dec-foot" id="decFoot"></p>
+  </section>
+  <section class="kpis" id="kpis" aria-label="關鍵指標"></section>
+
   <section class="panel" aria-label="資料來源">
     <div class="ph"><h2>資料來源</h2><div class="ustat"><span id="srcChip"></span><span id="recChip"></span><button class="xbtn" id="resetBtn" type="button" hidden>清除上傳，回到示範資料</button></div></div>
     <div class="upl">
@@ -383,7 +417,6 @@ details.more .inner{margin-top:12px;display:flex;flex-direction:column;gap:12px}
     </div>
   </section>
 
-  <section class="kpis" id="kpis" aria-label="關鍵指標"></section>
 
   <section class="panel needdaily" id="dailyPanel" aria-labelledby="dailyTitle">
     <p class="needmsg">需要「依結帳日期銷售統計表」或「POS 交易明細」才能顯示每日營運分析。</p>
@@ -598,6 +631,50 @@ function renderKpis(){
     `<div class="kpi${lead?' kpi--lead':''}"><span class="tag" style="align-self:flex-start">${l}</span><div class="v num">${val}<small>${u}</small></div><div class="n num">${n||'&nbsp;'}</div></div>`).join('');
 }
 
+// ---- c7 決策 KPI：今年 vs 去年同日期（結帳日期表），營業額拆成來客 × 客單件數 × 件單價 ----
+function lyMap(){const m=new Map();(D.prevDaily||[]).forEach(r=>m.set(r.date.slice(5),r));return m;}
+function renderDecision(){
+  const P=document.getElementById('decPanel'), K=document.getElementById('kpis');
+  const ly=lyMap(); if(!HAS_TX||!ly.size||!DSER.length){P.hidden=true;K.hidden=false;return;}
+  const keys=day==='all'?DSER.map(r=>r.key):[day];
+  const cur=DSER.filter(r=>keys.includes(r.key)), pair=cur.filter(r=>ly.has(r.key)), miss=cur.length-pair.length;
+  if(!pair.length){P.hidden=true;K.hidden=false;return;}
+  P.hidden=false;K.hidden=true;
+  const A={sales:sumBy(pair,'sales'),tx:sumBy(pair,'tx'),qty:sumBy(pair,'qty')}, lp=pair.map(r=>ly.get(r.key)), B={sales:sumBy(lp,'sales'),tx:sumBy(lp,'tx'),qty:sumBy(lp,'qty')};
+  const met=o=>({...o,atv:o.sales/o.tx,upt:o.qty/o.tx,price:o.sales/o.qty}); const a=met(A), b=met(B);
+  const g=k=>a[k]/b[k]-1, lt=x=>x>=0.05?['up','成長']:x<=-0.05?['down','衰退']:['flat','持平'];
+  const yy=String(+pair[0].date.slice(0,4)-1), span=pair.length>1?`${pair[0].key}–${pair[pair.length-1].key}`:pair[0].label;
+  document.getElementById('decSub').textContent=`今年 vs 去年同日期（${span}，${pair.length} 天）・依結帳日期表${miss?`・${miss} 天去年沒有資料，未列入`:''}`;
+  const card=(grp,l,k,v,u,lead)=>{const x=g(k),[c,t]=lt(x);return `<div class="kpi${lead?' kpi--lead':''}"><span class="tag" style="align-self:flex-start">${l}</span><div class="v num">${v}<small>${u}</small></div><div class="n num">${gHtml(x)}<span class="lt ${c}">${t}</span></div><div class="ly num">${yy} 年同期 ${k==='upt'?b[k].toFixed(2):fmt(b[k])}${u}</div>${grp?`<div class="grp">${grp}</div>`:''}</div>`;};
+  document.getElementById('decKpis').innerHTML=[
+    card('','營業額','sales',fmt(a.sales),'元',true),
+    card('營業額 = 來客 × 客單價','交易筆數（來客）','tx',fmt(a.tx),'筆'),
+    card('','客單價','atv',fmt(a.atv),'元'),
+    card('客單價 = 件數 × 件單價','客單件數','upt',a.upt.toFixed(2),'件'),
+    card('','件單價','price',fmt(a.price),'元')].join('');
+  // 拆解（對數拆解換算成元，三項加總 = 營業額差額）
+  const dS=a.sales-b.sales, L=Math.log(a.sales/b.sales), part=k=>{const lr=Math.log(a[k]/b[k]);return Math.abs(L)>1e-9?dS*lr/L:b.sales*lr;};
+  const parts=[['tx','來客數（筆數）'],['upt','客單件數'],['price','件單價']].map(([k,n])=>({k,n,v:part(k),g:g(k)}));
+  const mx=Math.max(Math.abs(dS),...parts.map(p=>Math.abs(p.v)))||1, sg=v=>(v>=0?'+':'−')+fmt(Math.abs(v));
+  const bar=v=>{const w=Math.abs(v)/mx*50;return `<div class="wf-track"><span class="mid"></span><span class="bar ${v>=0?'up':'down'}" style="${v>=0?`left:50%`:`left:${50-w}%`};width:${w}%"></span></div>`;};
+  document.getElementById('decWf').innerHTML=parts.map(p=>`<div class="wf-row"><span class="nm">${p.n}<br><small class="num">${gHtml(p.g)}</small></span>${bar(p.v)}<span class="val num">${sg(p.v)} 元</span></div>`).join('')+
+    `<div class="wf-row tot"><span class="nm">營業額差額</span>${bar(dS)}<span class="val num">${sg(dS)} 元</span></div>`;
+  // 結論與建議
+  const [bc,bt]=lt(g('sales')); const bd=document.getElementById('decBadge'); bd.className='ibadge '+bc; bd.textContent=(bc==='up'?'▲ ':bc==='down'?'▼ ':'● ')+bt;
+  const neg=dS<0, ord=[...parts].sort((x,y)=>neg?x.v-y.v:y.v-x.v), main=ord[0], off=parts.filter(p=>(p.v>=0)!==(dS>=0)&&Math.abs(p.v)>=Math.abs(dS)*0.1);
+  const NM={tx:'來客數',upt:'客單件數',price:'件單價'};
+  let v=`營業額 <b>${fmt(a.sales)}</b> 元，比 ${yy} 年同期${neg?'少':'多'} <b>${fmt(Math.abs(dS))}</b> 元（${gHtml(g('sales'))}）。主要${neg?'拖累':'推升'}來自<b>${NM[main.k]}</b>（${gHtml(main.g)}，約 ${sg(main.v)} 元）`;
+  v+=off.length?`；${off.map(p=>`${NM[p.k]} ${gHtml(p.g)}`).join('、')}${neg?'抵銷了一部分跌幅':'抵銷了一部分成長'}。`:'。';
+  const TIP={tx:{d:['進店來客變少是主因：先比對去年同期的檔期、活動與節日是否不同，再看商圈人流（周邊店家、交通、天氣）。','評估引流動作：DM／會員簡訊、門口與櫥窗陳列、熱門話題商品放在入口。'],u:['來客增加帶動成長：找出是哪個檔期或活動帶進來的，評估延長或複製到其他時段。']},
+    upt:{d:['顧客每次買得比較少：加強加購（結帳區小物、組合價、滿額贈）。','檢查暢銷品是否缺貨或陳列退位，讓顧客少買了一件。'],u:['每單件數提高：延續有效的組合價與加購陳列。']},
+    price:{d:['買的東西變便宜：確認折扣是否加深、高單價商品是否缺貨或陳列變差。'],u:['件單價提高：確認是商品組合變高價、折扣變少，還是漲價，判斷能不能持續。']}};
+  const todo=[...TIP[main.k][neg?'d':'u']];
+  if(neg&&main.k==='tx'&&a.atv>=b.atv)todo.push(`客單價 ${gHtml(g('atv'))}，進店的顧客買得沒有比較少，資源優先放在「把人帶進來」。`);
+  if(Math.abs(g('sales'))<0.05)todo.unshift('整體持平（±5% 內），看下方中分類衰退與成長清單找局部問題。');
+  document.getElementById('decVerdict').innerHTML=v;
+  document.getElementById('decTodo').innerHTML=todo.map(t=>`<li>${t}</li>`).join('');
+  document.getElementById('decFoot').innerHTML=`來源：今年與去年的依結帳日期銷售統計表，同日期對齊（例如 11/01 對 ${yy}/11/01）。拆解方式：營業額 = 交易筆數 × 客單件數 × 件單價，以對數拆解換算成元，三項加總等於營業額差額。燈號：±5% 以上為成長／衰退。`+(HAS_CAT?`平均折扣率 ${(discRate*100).toFixed(1)}%（今年小分類表）。`:'')+'建議是「要先去查的方向」，不是結論。';
+}
 function renderHourly(){
   if(!HAS_POS)return;
   const svg=document.getElementById('hourly');
@@ -778,7 +855,7 @@ function initPage(){
     '同期比較：今年與去年都用「依小分類銷售統計表」的銷售金額，依表頭銷售日期自動判斷年份；只比營業額，不比折扣率與 POS 指標。中分類依內建對照（918 筆，與權責業績表 V12.2 相同）。成長率＝今年 ÷ 去年 − 1；貢獻度＝差額 ÷ 去年全店營業額。',
     '權責歸屬：小分類權責優先，沒有才用中分類權責；多人共同負責時用 [*] 扣除重複，未對應的列在 [null]，合計等於全店營業額。'].map(x=>`<li>${x}</li>`).join('');
 }
-function setDay(d){if(!HAS_TX)d='all';day=d;document.getElementById('daySel').value=d;renderKpis();renderHourly();}
+function setDay(d){setTimeout(()=>{try{renderDecision();}catch(e){}},0);if(!HAS_TX)d='all';day=d;document.getElementById('daySel').value=d;renderKpis();renderHourly();}
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{metric=+b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderHourly();});
 document.getElementById('clsFilter').onchange=renderRank; document.getElementById('topN').onchange=renderRank;
 const root=document.documentElement, mq=window.matchMedia('(prefers-color-scheme: dark)');
@@ -791,7 +868,7 @@ mq.addEventListener&&mq.addEventListener('change',paintBtn);
 paintBtn();
 function renderAll(){
   derive(); day='all'; initPage();
-  renderYoy();renderInsight();renderKpis();renderDaily();renderMonth();renderAnom();renderPay();renderHourly();renderBands();renderCls();renderRank();renderWatch();renderVoids();renderAlert();
+  renderYoy();renderInsight();renderKpis();renderDaily();renderDecision();renderMonth();renderAnom();renderPay();renderHourly();renderBands();renderCls();renderRank();renderWatch();renderVoids();renderAlert();
 }
 // ---- Upload branch: parse xlsx in the browser and rebuild D ----
 const WK='日一二三四五六';
@@ -939,7 +1016,7 @@ function buildCatOnly(cat,pcat,rsp,prevOnly){
 }
 function buildData(){
   const pos=FILES.filter(f=>f.kind==='pos'&&f.status==='ok'), cat=FILES.filter(f=>f.kind==='cat'&&f.status==='ok'&&f.period!=='prev'), pcat=FILES.filter(f=>f.kind==='cat'&&f.status==='ok'&&f.period==='prev'), rsp=FILES.find(f=>f.kind==='resp'&&f.status==='ok');
-  const dly=mergeDaily(FILES.filter(f=>f.kind==='daily'&&f.status==='ok'));
+  const dly=mergeDaily(FILES.filter(f=>f.kind==='daily'&&f.status==='ok'&&f.period!=='prev'));
   if(!pos.length){
     if(dly.rows.length) return buildDailyMode(dly,cat,pcat,rsp);
     return cat.length?buildCatOnly(cat,pcat,rsp):pcat.length?buildCatOnly(pcat,[],rsp,true):null;
@@ -1021,19 +1098,22 @@ function renderDaily(){
   const n=DSER.length, wdA=DSER.filter(r=>!r.we), weA=DSER.filter(r=>r.we), gW=grpStat(wdA), gE=grpStat(weA);
   document.getElementById('dailySub').textContent=`${n} 天・${HAS_POS?'POS 每日彙總':D.demo?'示範資料':'依結帳日期銷售統計表'}・不受上方期間選單影響`;
   // chart
-  const svg=document.getElementById('dailyChart'), W=720,H=260,L=56,R=10,T=14,B=40, max=Math.max(...DSER.map(r=>r.sales));
+  const svg=document.getElementById('dailyChart'), W=720,H=260,L=56,R=10,T=14,B=40, max0=Math.max(...DSER.map(r=>r.sales));
+  const LYM=lyMap(), lyv=r=>{const p=LYM.get(r.key);return p?p.sales:null;}, max=Math.max(max0,...DSER.map(lyv).filter(v=>v!=null));
   const step=max>400000?100000:max>200000?50000:max>80000?20000:10000, top=Math.ceil(max/step)*step||1, y=v=>T+(H-T-B)*(1-v/top), bw=(W-L-R)/n, gw=Math.min(bw*0.7,40);
   let g='';
   for(let v=0;v<=top;v+=step){g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--text-secondary)">${v/1000}k</text>`;}
   DSER.forEach((r,i)=>{const x=L+i*bw+(bw-gw)/2, yy=y(Math.max(r.sales,0));
-    g+=`<rect x="${x}" y="${yy}" width="${gw}" height="${Math.max(0,H-B-yy)}" fill="${r.we?'var(--c-book)':'var(--brand-forest-green)'}"><title>${r.label}　${fmt(r.sales)} 元・${fmt(r.tx)} 筆・客單價 ${fmt(r.sales/r.tx)}</title></rect>`;
+    g+=`<rect x="${x}" y="${yy}" width="${gw}" height="${Math.max(0,H-B-yy)}" fill="${r.we?'var(--c-book)':'var(--brand-forest-green)'}"><title>${r.label}　${fmt(r.sales)} 元・${fmt(r.tx)} 筆・客單價 ${fmt(r.sales/r.tx)}${lyv(r)!=null?`　去年同日 ${fmt(lyv(r))} 元（${(r.sales/lyv(r)-1>=0?'+':'−')}${Math.abs((r.sales/lyv(r)-1)*100).toFixed(1)}%）`:''}</title></rect>`;
     if(n<=16||i%2===0)g+=`<text x="${L+i*bw+bw/2}" y="${H-B+16}" text-anchor="middle" font-size="11" fill="var(--text-secondary)">${r.d}</text><text x="${L+i*bw+bw/2}" y="${H-B+30}" text-anchor="middle" font-size="10" fill="${r.we?'var(--text-primary)':'var(--text-secondary)'}">${WK[r.wd]}</text>`;});
   [[gW,'var(--brand-forest-green)'],[gE,'var(--c-book)']].forEach(([gg,c])=>{if(gg)g+=`<line x1="${L}" x2="${W-R}" y1="${y(gg.sales)}" y2="${y(gg.sales)}" stroke="${c}" stroke-dasharray="4 4" stroke-width="1.5"/>`;});
+  const lyPts=DSER.map((r,i)=>lyv(r)!=null?[L+i*bw+bw/2,y(lyv(r)),r]:null).filter(Boolean);
+  if(lyPts.length){g+=`<polyline points="${lyPts.map(p=>p[0]+','+p[1]).join(' ')}" fill="none" stroke="var(--text-primary)" stroke-width="1.5" opacity=".7"/>`+lyPts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--background-white,#fff)" stroke="var(--text-primary)" stroke-width="1.5"><title>${p[2].label} 去年同日 ${fmt(lyv(p[2]))} 元</title></circle>`).join('');}
   g+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--text-secondary)"/>`;
   svg.innerHTML=g;
-  document.getElementById('dailyLegend').innerHTML=`<span><i style="background:var(--brand-forest-green)"></i>平日</span><span><i style="background:var(--c-book)"></i>假日（六、日）</span><span><i style="background:none;border-top:2px dashed var(--text-secondary);height:0;vertical-align:3px"></i>各自日均</span>`;
+  document.getElementById('dailyLegend').innerHTML=`<span><i style="background:var(--brand-forest-green)"></i>平日</span><span><i style="background:var(--c-book)"></i>假日（六、日）</span><span><i style="background:none;border-top:2px dashed var(--text-secondary);height:0;vertical-align:3px"></i>各自日均</span>`+(lyPts.length?`<span><i style="background:none;border:1.5px solid var(--text-primary);border-radius:50%;width:8px;height:8px"></i>去年同日期</span>`:'');
   const hi=DSER.reduce((a,b)=>b.sales>a.sales?b:a), lo=DSER.reduce((a,b)=>b.sales<a.sales?b:a);
-  document.getElementById('dailyInsight').innerHTML=`最高 <b>${hi.label}</b> ${fmt(hi.sales)} 元，最低 <b>${lo.label}</b> ${fmt(lo.sales)} 元，相差 ${(hi.sales/lo.sales).toFixed(1)} 倍。`+(gW&&gE?`假日日均 <b>${fmt(gE.sales)}</b> 元，是平日（${fmt(gW.sales)} 元）的 <b>${(gE.sales/gW.sales).toFixed(1)} 倍</b>。`:'');
+  document.getElementById('dailyInsight').innerHTML=`最高 <b>${hi.label}</b> ${fmt(hi.sales)} 元，最低 <b>${lo.label}</b> ${fmt(lo.sales)} 元，相差 ${(hi.sales/lo.sales).toFixed(1)} 倍。`+(gW&&gE?`假日日均 <b>${fmt(gE.sales)}</b> 元，是平日（${fmt(gW.sales)} 元）的 <b>${(gE.sales/gW.sales).toFixed(1)} 倍</b>。`:'')+(lyPts.length?(()=>{const lo=lyPts.filter(p=>p[2].sales<lyv(p[2])).length;return `和去年同日期比，${lyPts.length} 天中有 <b>${lo} 天</b>低於去年。`;})():'');
   // weekday vs weekend table
   const cols=[['天數',x=>x.n+' 天',null],['日均營業額',x=>fmt(x.sales),'sales'],['日均交易筆數',x=>fmt(x.tx),'tx'],['客單價',x=>fmt(x.atv),'atv'],['客單件數',x=>x.upt.toFixed(2),'upt'],['件單價',x=>fmt(x.price),'price']];
   document.getElementById('wkTable').innerHTML=`<thead><tr><th></th><th>平日</th><th>假日</th><th>假日 vs 平日</th></tr></thead><tbody>`+cols.map(([l,f,k])=>`<tr><td>${l}</td><td>${gW?f(gW):'—'}</td><td>${gE?f(gE):'—'}</td><td>${gW&&gE&&k?gHtml(gE[k]/gW[k]-1):'—'}</td></tr>`).join('')+'</tbody>';
@@ -1129,7 +1209,7 @@ function renderFiles(){
   const el=document.getElementById('flist');
   if(!FILES.length){el.innerHTML='<p class="empty">尚未上傳檔案，目前顯示虛擬的示範資料，數字不代表任何門市。</p>';return;}
   el.innerHTML=FILES.map(f=>{
-    const chip=f.status==='reading'?'<span class="chip line">讀取中…</span>':f.status!=='ok'?'<span class="chip bad">未納入</span>':f.kind==='pos'?'<span class="chip ok">POS 明細</span>':f.kind==='resp'?'<span class="chip resp">權責對照</span>':f.kind==='daily'?'<span class="chip ok">結帳日期表</span>':'<span style="display:inline-flex;gap:6px;align-items:center">'+(f.period==='prev'?'<span class="chip prev">去年小分類表</span>':'<span class="chip cat">小分類表</span>')+`<button class="xbtn" type="button" data-per="${f.id}" title="自動判斷錯了可以手動切換">${f.period==='prev'?'改為今年':'改為去年'}</button></span>`;
+    const chip=f.status==='reading'?'<span class="chip line">讀取中…</span>':f.status!=='ok'?'<span class="chip bad">未納入</span>':f.kind==='pos'?'<span class="chip ok">POS 明細</span>':f.kind==='resp'?'<span class="chip resp">權責對照</span>':f.kind==='daily'?(f.period==='prev'?'<span class="chip prev">去年結帳日期表</span>':'<span class="chip ok">結帳日期表</span>'):'<span style="display:inline-flex;gap:6px;align-items:center">'+(f.period==='prev'?'<span class="chip prev">去年小分類表</span>':'<span class="chip cat">小分類表</span>')+`<button class="xbtn" type="button" data-per="${f.id}" title="自動判斷錯了可以手動切換">${f.period==='prev'?'改為今年':'改為去年'}</button></span>`;
     const det=f.status==='ok'?esc(f.info)+(f.store?`・門市 ${esc(f.store)}`:''):esc(f.status==='reading'?'':f.status);
     return `<div class="fitem"><span class="fn" title="${esc(f.name)}">${esc(f.name)}</span>${chip}<button class="xbtn" type="button" data-rm="${f.id}" aria-label="移除 ${esc(f.name)}">移除</button><span class="fd num">${det}</span></div>`;
   }).join('');
@@ -1153,10 +1233,11 @@ function refresh(){
   const rk=FILES.find(f=>f.kind==='resp'&&f.status==='ok');if(rk&&!rk.saved){respStore(rk);rk.saved=true;}
   const pd=FILES.filter(f=>(f.kind==='pos'||f.kind==='daily')&&f.status==='ok'&&f.d1).map(f=>+f.d1), ce=FILES.filter(f=>f.kind==='cat'&&f.status==='ok'&&f.rg).map(f=>+f.rg.e);
   const ref=pd.length?Math.max(...pd):ce.length?Math.max(...ce):null;
+  FILES.forEach(f=>{if(f.kind==='daily')f.period=f.override||(f.d1&&ref&&ref-f.d1>200*864e5?'prev':'cur');});
   FILES.forEach(f=>{if(f.kind==='cat')f.period=f.override||(f.rg&&ref&&ref-f.rg.e>200*864e5?'prev':'cur');});
   renderFiles();
   const nd=buildData();
-  if(nd){D=nd;}else{D=DEMO;}
+  if(nd){nd.prevDaily=mergeDaily(FILES.filter(f=>f.kind==='daily'&&f.status==='ok'&&f.period==='prev')).rows;D=nd;}else{D=DEMO;}
   renderAll();
   renderGenStatus();
 }
@@ -1166,8 +1247,8 @@ function renderGenStatus(){
   if(!FILES.length){el.hidden=true;return;}
   if(FILES.some(f=>f.status==='reading')){el.hidden=false;el.className='genstat';el.innerHTML='<span class="gs-t">讀取檔案中…</span>';return;}
   const ok=FILES.filter(f=>f.status==='ok'), bad=FILES.length-ok.length;
-  const n={daily:ok.filter(f=>f.kind==='daily').length,pos:ok.filter(f=>f.kind==='pos').length,cur:ok.filter(f=>f.kind==='cat'&&f.period!=='prev').length,prev:ok.filter(f=>f.kind==='cat'&&f.period==='prev').length,resp:ok.filter(f=>f.kind==='resp').length};
-  const have=[n.pos&&`POS 交易明細 ${n.pos} 份`,n.daily&&`結帳日期表 ${n.daily} 份`,n.cur&&`今年小分類表 ${n.cur} 份`,n.prev&&`去年小分類表 ${n.prev} 份`,n.resp&&'權責對照 1 份'].filter(Boolean).join('、');
+  const n={daily:ok.filter(f=>f.kind==='daily'&&f.period!=='prev').length,pdaily:ok.filter(f=>f.kind==='daily'&&f.period==='prev').length,pos:ok.filter(f=>f.kind==='pos').length,cur:ok.filter(f=>f.kind==='cat'&&f.period!=='prev').length,prev:ok.filter(f=>f.kind==='cat'&&f.period==='prev').length,resp:ok.filter(f=>f.kind==='resp').length};
+  const have=[n.pos&&`POS 交易明細 ${n.pos} 份`,n.daily&&`結帳日期表 ${n.daily} 份`,n.pdaily&&`去年結帳日期表 ${n.pdaily} 份`,n.cur&&`今年小分類表 ${n.cur} 份`,n.prev&&`去年小分類表 ${n.prev} 份`,n.resp&&'權責對照 1 份'].filter(Boolean).join('、');
   const badTxt=bad?`另有 <b>${bad} 份</b>未納入，原因見下方清單。`:'';
   if(!D.demo){
     const opt=[!n.pos&&(n.daily?'POS 交易明細（時段、客單價分布、作廢）':'POS 交易明細或結帳日期表（交易筆數、客單價、每日分析、對帳）'),!n.cur&&(n.prev?'今年小分類表（同期比較）':'今年小分類表（品類、排行、高折扣）'),!n.prev&&n.cur&&'去年小分類表（同期比較）',!n.resp&&'權責對照（權責維度）'].filter(Boolean);
