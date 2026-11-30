@@ -380,7 +380,6 @@ details.more .inner{margin-top:12px;display:flex;flex-direction:column;gap:12px}
   </section>
   <section class="kpis" id="kpis" aria-label="關鍵指標"></section>
 
-  <div class="alert" id="alert" role="alert" hidden></div>
 
   <section class="panel" id="insPanel" aria-labelledby="insTitle">
     <div class="ph"><h2 id="insTitle">重點警示與建議</h2><span class="sub">依同期比較（小分類表營業額）・中分類衰退／成長 TOP 5</span></div>
@@ -413,6 +412,8 @@ details.more .inner{margin-top:12px;display:flex;flex-direction:column;gap:12px}
       </div>
     </div>
   </section>
+
+  <div class="alert" id="alert" role="alert" hidden></div>
 
 
   <section class="panel needdaily" id="dailyPanel" aria-labelledby="dailyTitle">
@@ -511,7 +512,7 @@ details.more .inner{margin-top:12px;display:flex;flex-direction:column;gap:12px}
           <select id="clsFilter"><option value="">全部</option></select>
         </div>
       </div>
-      <div class="legend"><span>TOP 20・金額・折扣率</span><span><i style="background:var(--c-stat)"></i>文具</span><span><i style="background:var(--c-book)"></i>圖書</span><span><i style="background:var(--c-life)"></i>生活百貨</span><span><i style="background:var(--c-3c)"></i>電腦3C</span><span><span class="hot" style="margin:0 4px 0 0">高折</span>折扣 ≥ 30%</span></div>
+      <div class="legend"><span>TOP 20・金額・折扣率</span><span><i style="background:var(--c-stat)"></i>文具</span><span><i style="background:var(--c-book)"></i>圖書</span><span><i style="background:var(--c-life)"></i>生活百貨</span><span><i style="background:var(--c-3c)"></i>電腦3C</span></div>
       <div class="rank" id="rankChart"></div>
       <details class="more"><summary>展開排行明細</summary><div class="inner">
         <div class="controls"><label for="topN">名次</label><select id="topN"><option>20</option><option>50</option><option value="999">全部</option></select><span>點欄位標題可切換排序</span></div>
@@ -672,7 +673,7 @@ function renderRank(){
   const base=f?rows.reduce((s,r)=>s+r.sales,0):D.catTotal.sales;
   const mx=Math.max(...rows.map(r=>r.sales));
   const top20=[...rows].sort((a,b)=>b.sales-a.sales).slice(0,20), m20=top20.length?top20[0].sales:1;
-  document.getElementById('rankChart').innerHTML=top20.map((r,i)=>`<span class="rk num">${i+1}</span><span class="nm" title="${r.code} ${r.name}">${r.name}</span><div class="bar"><div class="b" style="width:${(r.sales/m20*55).toFixed(1)}%;background:${clsColor[r.cls]}"></div><span class="bv num">${fmt(r.sales)}・${pct(r.dr,0)}${r.dr>=.3?'<span class="hot">高折</span>':''}</span></div>`).join('');
+  document.getElementById('rankChart').innerHTML=top20.map((r,i)=>`<span class="rk num">${i+1}</span><span class="nm" title="${r.code} ${r.name}">${r.name}</span><div class="bar"><div class="b" style="width:${(r.sales/m20*55).toFixed(1)}%;background:${clsColor[r.cls]}"></div><span class="bv num">${fmt(r.sales)}・${pct(r.dr,0)}</span></div>`).join('');
   rows=rows.slice(0,N);
   const th=(k,l)=>`<th class="sortable" data-k="${k}" ${sortKey===k?'aria-sort="descending"':''} tabindex="0">${l}</th>`;
   document.getElementById('rank').innerHTML=
