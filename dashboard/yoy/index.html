@@ -392,7 +392,7 @@ details.more .inner{margin-top:12px;display:flex;flex-direction:column;gap:12px}
         <div class="ins-col"><h3>衰退最多<small>依差額排序</small></h3><ul class="ins-list" id="insDown"></ul></div>
         <div class="ins-col"><h3>成長最多<small>依差額排序</small></h3><ul class="ins-list" id="insUp"></ul></div>
       </div>
-      <p class="ins-foot">判讀依據只有營業額（今年 vs 去年同期的小分類表），沒有庫存、來客與檔期資料，所以建議是「要先去查的方向」，不是結論。貢獻度＝差額 ÷ 去年全店營業額。燈號：成長率 ≥ +5% 成長、≤ −5% 衰退，其餘持平。</p>
+      <p class="ins-foot">判讀依據只有營業額（今年 vs 去年同期的小分類表），沒有庫存、來客與檔期資料，所以建議是「要先去查的方向」，不是結論。貢獻度＝差額 ÷ 去年全店營業額。燈號：成長率 ≥ +1% 成長、≤ −1% 衰退，其餘持平。</p>
     </div>
   </section>
 
@@ -1262,7 +1262,7 @@ function renderInsight(){
   }
   body.hidden=false;need.hidden=true;
   const T=Y.tot, diff=T.cur-T.prev, g=gpct(T.cur,T.prev);
-  const lv=g===null?'flat':g>=0.05?'up':g<=-0.05?'down':'flat';
+  const lv=g===null?'flat':g>=0.01?'up':g<=-0.01?'down':'flat';
   const b=document.getElementById('insBadge');b.className='ibadge '+lv;b.textContent=lv==='up'?'▲ 成長':lv==='down'?'▼ 衰退':'■ 持平';
   const mids=grp(Y.items.filter(r=>r.mapped&&r.code!=='0000'),r=>r.midKey,r=>({code:r.mid,name:r.midName,cls:r.cls,midKey:r.midKey})).map(x=>({...x,d:x.cur-x.prev}));
   const dnAll=mids.filter(x=>x.d<0).sort((a,b)=>a.d-b.d), upAll=mids.filter(x=>x.d>0).sort((a,b)=>b.d-a.d);
