@@ -600,7 +600,7 @@ function renderDecision(){
   P.hidden=false;K.hidden=true;
   const A={sales:sumBy(pair,'sales'),tx:sumBy(pair,'tx'),qty:sumBy(pair,'qty')}, lp=pair.map(r=>ly.get(r.key)), B={sales:sumBy(lp,'sales'),tx:sumBy(lp,'tx'),qty:sumBy(lp,'qty')};
   const met=o=>({...o,atv:o.sales/o.tx,upt:o.qty/o.tx,price:o.sales/o.qty}); const a=met(A), b=met(B);
-  const g=k=>a[k]/b[k]-1, lt=x=>x>=0.05?['up','成長']:x<=-0.05?['down','衰退']:['flat','持平'];
+  const g=k=>a[k]/b[k]-1, lt=x=>x>=0.01?['up','成長']:x<=-0.01?['down','衰退']:['flat','持平'];
   const yy=String(+pair[0].date.slice(0,4)-1), span=pair.length>1?`${pair[0].key}–${pair[pair.length-1].key}`:pair[0].label;
   document.getElementById('decSub').textContent=`今年 vs 去年同日期（${span}，${pair.length} 天）・依結帳日期表${miss?`・${miss} 天去年沒有資料，未列入`:''}`;
   const card=(grp,l,k,v,u,lead)=>{const x=g(k),[c,t]=lt(x);return `<div class="kpi${lead?' kpi--lead':''}"><span class="tag" style="align-self:flex-start">${l}</span><div class="v num">${v}<small>${u}</small></div><div class="n num">${gHtml(x)}<span class="lt ${c}">${t}</span></div><div class="ly num">${yy} 年同期 ${k==='upt'?b[k].toFixed(2):fmt(b[k])}${u}</div>${grp?`<div class="grp">${grp}</div>`:''}</div>`;};
@@ -628,10 +628,10 @@ function renderDecision(){
     price:{d:['買的東西變便宜：確認折扣是否加深、高單價商品是否缺貨或陳列變差。'],u:['件單價提高：確認是商品組合變高價、折扣變少，還是漲價，判斷能不能持續。']}};
   const todo=[...TIP[main.k][neg?'d':'u']];
   if(neg&&main.k==='tx'&&a.atv>=b.atv)todo.push(`客單價 ${gHtml(g('atv'))}，進店的顧客買得沒有比較少，資源優先放在「把人帶進來」。`);
-  if(Math.abs(g('sales'))<0.05)todo.unshift('整體持平（±5% 內），看下方中分類衰退與成長清單找局部問題。');
+  if(Math.abs(g('sales'))<0.01)todo.unshift('整體持平（±1% 內），看下方中分類衰退與成長清單找局部問題。');
   document.getElementById('decVerdict').innerHTML=v;
   document.getElementById('decTodo').innerHTML=todo.map(t=>`<li>${t}</li>`).join('');
-  document.getElementById('decFoot').innerHTML=`來源：今年與去年的依結帳日期銷售統計表，同日期對齊（例如 11/01 對 ${yy}/11/01）。拆解方式：營業額 = 交易筆數 × 客單件數 × 件單價，以對數拆解換算成元，三項加總等於營業額差額。燈號：±5% 以上為成長／衰退。`+(HAS_CAT?`平均折扣率 ${(discRate*100).toFixed(1)}%（今年小分類表）。`:'')+'建議是「要先去查的方向」，不是結論。';
+  document.getElementById('decFoot').innerHTML=`來源：今年與去年的依結帳日期銷售統計表，同日期對齊（例如 11/01 對 ${yy}/11/01）。拆解方式：營業額 = 交易筆數 × 客單件數 × 件單價，以對數拆解換算成元，三項加總等於營業額差額。燈號：±1% 以上為成長／衰退。`+(HAS_CAT?`平均折扣率 ${(discRate*100).toFixed(1)}%（今年小分類表）。`:'')+'建議是「要先去查的方向」，不是結論。';
 }
 const clsColor={'文具':'var(--c-stat)','圖書':'var(--c-book)','生活百貨':'var(--c-life)','電腦3C':'var(--c-3c)','未分類':'var(--c-none)','其他':'var(--c-none)'};
 const clsInk={'圖書':'var(--ink-on-light)','電腦3C':'var(--ink-on-light)'};
