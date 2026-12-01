@@ -1,0 +1,43 @@
+
+<main class="wrap">
+  <section class="titlebar">
+    <div><span class="tag" id="mTag"></span><h1>實體門市總覽</h1>
+    <p class="meta num" id="mMeta"></p></div>
+    <div class="tools"><button class="themebtn" id="themeBtn" type="button" aria-label="切換淺色或深色主題"></button></div>
+  </section>
+
+  <section class="panel" aria-labelledby="kTitle">
+    <div class="ph"><h2 id="kTitle">同店合計 KPI</h2><span class="sub" id="kSub"></span></div>
+    <div class="kpis ov-kpis" id="kpis"></div>
+    <ul class="sum" id="sum"></ul>
+  </section>
+
+  <section class="panel" aria-labelledby="tTitle">
+    <div class="ph"><h2 id="tTitle">各店同期比較</h2><span class="sub">點欄位標題排序・店名連到該店儀表板</span></div>
+    <div class="scroll"><table class="tbl" id="tbl"></table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="wTitle">
+    <div class="ph"><h2 id="wTitle">平日／假日同期落差</h2><span class="sub" id="wSub"></span></div>
+    <div class="kpis ov-kpis2" id="wk"></div>
+    <p class="insight" id="wNote"></p>
+    <p class="ctitle" style="margin-top:var(--space-5)">各店日均營業額同期：平日 vs 假日</p>
+    <div class="legend"><span><i style="background:var(--c-stat);border-radius:50%"></i>平日</span><span><i style="background:var(--c-life);border-radius:50%"></i>假日</span><span>右欄為「假日 − 平日」落差（百分點），負值代表假日掉得比較多</span></div>
+    <div class="wdb" id="db"></div>
+    <div class="scroll" style="margin-top:var(--space-5)"><table class="tbl" id="wtbl"></table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="dTitle">
+    <div class="ph"><h2 id="dTitle">營業額差額拆解</h2><span class="sub">來客 × 客單件數 × 件單價，各貢獻多少元（對數拆解，三項加總 = 差額）</span></div>
+    <div class="legend"><span><i style="background:var(--c-stat)"></i>來客數</span><span><i style="background:var(--c-book)"></i>客單件數</span><span><i style="background:var(--c-life)"></i>件單價</span><span><i style="background:var(--text-primary);height:4px;vertical-align:2px"></i>營業額差額</span></div>
+    <div class="dv" id="dv"></div>
+    <p class="insight" id="dvNote"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="cTitle">
+    <div class="ph"><h2 id="cTitle">大類同期（同店合計）</h2><span class="sub">依小分類代號首碼歸大類・小分類表營業額</span></div>
+    <div class="scroll"><table class="tbl" id="cls"></table></div>
+  </section>
+
+  <div class="note"><b>口徑說明</b><ul id="notes"></ul></div>
+</main>
