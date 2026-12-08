@@ -1,0 +1,18 @@
+{
+  "_note": "實體門市（不含網路商城）。id72 = 10.100.99.72 switch_store 的 current_store；erp_label = erp 右上角門市選單文字；opened = 開幕日（YYYY-MM-DD，有值且晚於去年同期起日者視為新店，不計同店）；switched = 系統切換日（參考）",
+  "stores": [
+    {"code": "01", "name": "重南店",   "id72": 2,  "erp_label": "01 重南店",   "switched": "2026-12-03"},
+    {"code": "02", "name": "淡水店",   "id72": 3,  "erp_label": "02 淡水店",   "switched": "2026-11-13"},
+    {"code": "04", "name": "新竹店",   "id72": 5,  "erp_label": "04 新竹店",   "switched": "2026-11-16"},
+    {"code": "05", "name": "員林店",   "id72": 6,  "erp_label": "05 員林店",   "switched": "2026-11-24"},
+    {"code": "06", "name": "嘉義店",   "id72": 7,  "erp_label": "06 嘉義店",   "switched": "2026-11-06"},
+    {"code": "07", "name": "中壢生活", "id72": 8,  "erp_label": "07 中壢生活", "switched": "2026-11-19"},
+    {"code": "08", "name": "中壢旗艦", "id72": 9,  "erp_label": "08 中壢旗艦", "switched": "2026-10-05"},
+    {"code": "09", "name": "台中旗艦", "id72": 10, "erp_label": "09 台中旗艦", "switched": "2026-11-03"},
+    {"code": "10", "name": "士林店",   "id72": 11, "erp_label": "10 士林店",   "switched": "2026-11-10"},
+    {"code": "11", "name": "許昌店",   "id72": 12, "erp_label": "11 許昌店",   "switched": "2026-12-01"},
+    {"code": "13", "name": "中華店",   "id72": 14, "erp_label": "13 中華店",   "switched": "2026-11-05"},
+    {"code": "14", "name": "汐科店",   "id72": 16, "erp_label": "14 汐科店",   "switched": "2026-11-25"},
+    {"code": "15", "name": "板橋店",   "id72": null, "erp_label": "15 板橋店", "opened": "2026-10-26"}
+  ]
+}
