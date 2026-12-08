@@ -238,7 +238,7 @@ def build_overview(s, work, S, M):
     # 組 HTML：沿用儀表板的 CSS、TCS 頁首與主題切換
     SRC = DASH.read_text(encoding='utf8'); T = HERE / 'overview'
     head = SRC[:SRC.index('<header class="tcs-header">')]
-    head = re.sub(r'<title>.*?</title>', f'<title>實體門市總覽 {s:%Y/%m}</title>', head, flags=re.S)
+    head = re.sub(r'<title>.*?</title>', f'<title>實體門市總覽 {s:%Y/%m}</title><meta name="claude:search" content="墊腳石實體門市月度同期總覽，比較各門市今年與去年同期的營業額、來客、客單價與件單價。頁首有重點決策導讀與決策卡，接著是同店 KPI、平日假日落差啞鈴圖、各店比較表、差額拆解圖與大類同期表。零售營運儀表板、門市業績月報。">', head, flags=re.S)
     header = SRC[SRC.index('<header class="tcs-header">'):SRC.index('</header>') + len('</header>')]
     i = SRC.find('function curTheme'); a0 = SRC.rfind('\n', 0, SRC.rfind('const ICON', 0, i))
     j = SRC.find('\npaintBtn();', SRC.find("localStorage.setItem('tcs-theme'", i)) + len('\npaintBtn();')
