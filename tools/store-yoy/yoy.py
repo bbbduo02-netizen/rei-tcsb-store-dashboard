@@ -6,7 +6,7 @@
   since     <device_list_dir 結果 json> <HHMMSS>   列出 Downloads 中請求時間晚於 HHMMSS 的匯出檔
   assemble  --start --end --code CODE FILE...      依內容分類下載檔、改名、格式處理、對帳 → <work>/data/ST{code}/
   store     --start --end --code CODE              以 c7 儀表板內嵌資料產出單店 HTML → <work>/out/
-  overview  --start --end [--links links.json]     計算總覽數據並產出總覽 HTML → <work>/out/
+  overview  --start --end [--links links.json] [--data overview_data.json]  計算總覽數據並產出總覽 HTML → <work>/out/
 
 共用：--work 工作資料夾（預設 ~/yoy_run/<起日年月>）。日期格式 YYYY-MM-DD。
 去年同期 = 起訖日各減一年（2/29 改 2/28）。
@@ -189,6 +189,10 @@ def cats(p):
 def cmd_overview(a):
     s, e, ls, le, work = period(a)
     links = json.loads(pathlib.Path(a.links).read_text(encoding='utf8')) if a.links else {}
+    if a.data:  # 直接用存好的 overview_data.json 重產（改版時不必重抓檔）
+        D0 = json.loads(pathlib.Path(a.data).read_text(encoding='utf8')); S, M = D0['S'], D0['M']
+        for r in S: r['url'] = links.get(r['code'][2:], r.get('url', '#'))
+        return build_overview(s, work, S, M)
     S, recon = [], []
     wdN = weN = wdNly = weNly = 0
     for st in CONF:
@@ -227,6 +231,10 @@ def cmd_overview(a):
              wdN=wdN, weN=weN, wdNly=wdNly, weNly=weNly, recon='、'.join(recon))
     (work / 'out').mkdir(parents=True, exist_ok=True)
     (work / 'out' / 'overview_data.json').write_text(json.dumps(dict(S=S, M=M), ensure_ascii=False), encoding='utf8')
+    build_overview(s, work, S, M)
+
+
+def build_overview(s, work, S, M):
     # 組 HTML：沿用儀表板的 CSS、TCS 頁首與主題切換
     SRC = DASH.read_text(encoding='utf8'); T = HERE / 'overview'
     head = SRC[:SRC.index('<header class="tcs-header">')]
@@ -252,7 +260,7 @@ def main():
     x = sp.add_parser('since'); x.add_argument('listing'); x.add_argument('after'); x.set_defaults(f=cmd_since)
     x = sp.add_parser('assemble'); common(x); x.add_argument('--code', required=True); x.add_argument('files', nargs='+'); x.set_defaults(f=cmd_assemble)
     x = sp.add_parser('store'); common(x); x.add_argument('--code', required=True); x.set_defaults(f=cmd_store)
-    x = sp.add_parser('overview'); common(x); x.add_argument('--links'); x.set_defaults(f=cmd_overview)
+    x = sp.add_parser('overview'); common(x); x.add_argument('--links'); x.add_argument('--data', help='overview_data.json，有給就不讀 data/ 原始檔'); x.set_defaults(f=cmd_overview)
     a = p.parse_args(); a.f(a)
 
 if __name__ == '__main__':
