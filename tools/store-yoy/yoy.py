@@ -2,7 +2,7 @@
 """門市同期儀表板＋實體門市總覽 工具（tcs-store-yoy-dashboard skill 用）
 
 子指令：
-  period    --start --end                 印出期間、去年同期、72 查詢網址
+  period    --start --end                 印出期間、去年同期、去年來源（erp 或 72）與查詢網址
   since     <device_list_dir 結果 json> <HHMMSS>   列出 Downloads 中請求時間晚於 HHMMSS 的匯出檔
   assemble  --start --end --code CODE FILE...      依內容分類下載檔、改名、格式處理、對帳 → <work>/data/ST{code}/
   store     --start --end --code CODE              以 c7 儀表板內嵌資料產出單店 HTML → <work>/out/
@@ -10,6 +10,7 @@
 
 共用：--work 工作資料夾（預設 ~/yoy_run/<起日年月>）。日期格式 YYYY-MM-DD。
 去年同期 = 起訖日各減一年（2/29 改 2/28）。
+去年來源：去年同期起日 ≥ ERP_FROM（2025-01-01）從 erp 抓；早於就整段從 72 抓（erp 沒有更早的資料）。
 """
 import argparse, base64, datetime as dt, json, math, os, pathlib, re, shutil, sys
 
@@ -18,6 +19,7 @@ REPO = HERE.parent.parent
 DASH = REPO / 'dashboard' / 'yoy' / 'index.html'
 CONF = json.loads((HERE / 'stores.json').read_text(encoding='utf8'))['stores']
 BYCODE = {s['code']: s for s in CONF}
+ERP_FROM = dt.date(2025, 1, 1)   # erp 最早有資料的日期（含切換前轉入的資料）
 CDN = '<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"'
 
 
@@ -40,6 +42,8 @@ def label(s, e):
 
 def tag(s, e): return f'{s:%Y%m%d}-{e:%Y%m%d}'
 
+def ly_source(ls): return 'erp' if ls >= ERP_FROM else '72'
+
 def is_new(st, ls):
     o = st.get('opened')
     return bool(o) and d(o) > ls
@@ -52,15 +56,17 @@ def openpyxl_rows(p):
 # ---------- period ----------
 def cmd_period(a):
     s, e, ls, le, work = period(a)
-    print(json.dumps(dict(start=str(s), end=str(e), ly_start=str(ls), ly_end=str(le), days=(e - s).days + 1, work=str(work),
-        url72_minor=f'http://10.100.99.72/reports/sales_statistic_by_minor_category?q[sale_date_gteq]={ls:%Y/%m/%d} 00:00&q[sale_date_lteq]={le:%Y/%m/%d} 23:59',
-        url72_daily=f'http://10.100.99.72/reports/sales_statistic_by_date?q[date_gteq]={ls:%Y/%m/%d} 00:00&q[date_lteq]={le:%Y/%m/%d} 23:59&q[accounting_date_gteq]={ls:%Y/%m/%d}&q[accounting_date_lteq]={le:%Y/%m/%d}&per_page=100',
-        url72_switch='http://10.100.99.72/users/1242/switch_store?current_store={id72}',
+    src = ly_source(ls)
+    o = dict(start=str(s), end=str(e), ly_start=str(ls), ly_end=str(le), days=(e - s).days + 1, work=str(work), ly_source=src,
         erp_minor='https://erp.tcsb.com.tw/#/pos/report/r/sale-by-minor-category',
         erp_daily='https://erp.tcsb.com.tw/#/pos/report/r/sale-by-date',
-        erp_resp='https://erp.tcsb.com.tw/#/pos/responsibility/list',
-        stores=[dict(code=x['code'], name=x['name'], id72=x['id72'], erp_label=x['erp_label'], new=is_new(x, ls)) for x in CONF]),
-        ensure_ascii=False, indent=1))
+        erp_resp='https://erp.tcsb.com.tw/#/pos/responsibility/list')
+    if src == '72':
+        o.update(url72_minor=f'http://10.100.99.72/reports/sales_statistic_by_minor_category?q[sale_date_gteq]={ls:%Y/%m/%d} 00:00&q[sale_date_lteq]={le:%Y/%m/%d} 23:59',
+            url72_daily=f'http://10.100.99.72/reports/sales_statistic_by_date?q[date_gteq]={ls:%Y/%m/%d} 00:00&q[date_lteq]={le:%Y/%m/%d} 23:59&q[accounting_date_gteq]={ls:%Y/%m/%d}&q[accounting_date_lteq]={le:%Y/%m/%d}&per_page=100',
+            url72_switch='http://10.100.99.72/users/1242/switch_store?current_store={id72}')
+    o['stores'] = [dict(code=x['code'], name=x['name'], id72=x['id72'], erp_label=x['erp_label'], new=is_new(x, ls)) for x in CONF]
+    print(json.dumps(o, ensure_ascii=False, indent=1))
 
 
 # ---------- since ----------
@@ -87,13 +93,16 @@ def cmd_assemble(a):
     code = a.code; st = BYCODE[code]; name = st['name']
     out = work / 'data' / f'ST{code}'; shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True)
     got, problems = {}, []
+    src = ly_source(ls)
     for f in a.files:
         rows = openpyxl_rows(f); head = [str(v) if v is not None else '' for v in rows[0]]
         top = ' '.join(str(v) for r in rows[:6] for v in r if v is not None)
         fn = pathlib.Path(f).name
         if head[:2] == ['小分類編號', '小分類名稱']:                       # 72 小分類（去年）
+            if src == 'erp': problems.append(f'{fn} 是 72 的檔，但去年同期 {ls} 起應從 erp 抓')
             k = 'ly_cat'; shutil.copy(f, out / f'小分類_ST{code}_{tag(ls, le)}.xlsx'); info = total(rows, '銷貨金額')
         elif head[0] == 'Date ymd':                                          # 72 結帳日期（去年）
+            if src == 'erp': problems.append(f'{fn} 是 72 的檔，但去年同期 {ls} 起應從 erp 抓')
             k = 'ly_daily'
             hdr = ['日期' if h == 'Date ymd' else '銷貨數量' if h == '數量' else h for h in head]
             data = [list(r) for r in rows[1:] if r and r[0] and f'{ls:%Y/%m/%d}' <= str(r[0])[:10] <= f'{le:%Y/%m/%d}']
@@ -106,14 +115,20 @@ def cmd_assemble(a):
                       [f'銷售日期：{ls} ~ {le}'], [None], hdr] + data: w.append(r)
             wb.save(out / f'結帳日期_ST{code}_{tag(ls, le)}.xlsx')
             info = sum(r[hdr.index('銷貨金額')] or 0 for r in data)
-        elif '依小分類' in top or '依結帳日期' in top:                      # erp（今年）
+        elif '依小分類' in top or '依結帳日期' in top:                      # erp（今年；去年 ≥ 2025-01-01 也從 erp）
             m = re.search(r'門市：(\d+)', top); sc = m.group(1) if m else '?'
             if sc != code: problems.append(f'{fn} 門市是 {sc}，不是 {code}（右上角沒切對店）')
-            if f'{s} ~ {e}' not in top: problems.append(f'{fn} 日期不是 {s} ~ {e}')
-            if '依小分類' in top:
-                k = 'cat'; dst = out / f'小分類_ST{code}_{tag(s, e)}.xlsx'; info = total(rows, '銷售金額')
+            if f'{s} ~ {e}' in top: ly, a0, a1 = False, s, e
+            elif f'{ls} ~ {le}' in top:
+                ly, a0, a1 = True, ls, le
+                if src == '72': problems.append(f'{fn} 是 erp 的去年檔，但去年同期 {ls} 早於 {ERP_FROM}，應從 72 抓')
             else:
-                k = 'daily'; dst = out / f'結帳日期_ST{code}_{tag(s, e)}.xlsx'; info = total(rows, '銷貨金額')
+                problems.append(f'{fn} 日期不是今年 {s} ~ {e}，也不是去年同期 {ls} ~ {le}'); continue
+            if '依小分類' in top:
+                k = 'cat'; dst = out / f'小分類_ST{code}_{tag(a0, a1)}.xlsx'; info = total(rows, '銷售金額')
+            else:
+                k = 'daily'; dst = out / f'結帳日期_ST{code}_{tag(a0, a1)}.xlsx'; info = total(rows, '銷貨金額')
+            if ly: k = 'ly_' + k
             shutil.copy(f, dst)
         elif head[:3] == ['#', '代碼', '名稱']:                              # erp 權責分類設定
             k = 'resp'; shutil.copy(f, out / f'權責對照_ST{code}_{dt.date.today():%Y%m%d}.xlsx'); info = f'{len(rows) - 1} 筆'
