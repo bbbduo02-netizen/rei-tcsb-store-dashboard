@@ -22,7 +22,7 @@ document.getElementById('kpis').innerHTML=[
 const wdOf=(o,g)=>({s:o[g].s/o[g].n,t:o[g].t/o[g].n,q:o[g].q/o[g].n,n:o[g].n});
 comp.forEach(s=>{const A=s.dt,B=s.dtPrev;s.w={};['wd','we'].forEach(g=>{const a=wdOf(A,g),b=wdOf(B,g);s.w[g]={a,b,g:a.s/b.s-1,gt:a.t/b.t-1,gatv:(a.s/a.t)/(b.s/b.t)-1};});s.w.gap=s.w.we.g-s.w.wd.g;});
 const agg=(g,prev)=>{const o={s:0,t:0,q:0,n:0};comp.forEach(s=>{const x=(prev?s.dtPrev:s.dt)[g];o.s+=x.s;o.t+=x.t;o.q+=x.q;o.n=x.n;});return o;};
-const W={};['wd','we'].forEach(g=>{const a=agg(g),b=agg(g,true);W[g]={a:a.s/a.n,b:b.s/b.n,g:a.s/b.s-1,gt:a.t/b.t-1,gatv:(a.s/a.t)/(b.s/b.t)-1,ta:a.t/a.n};});
+const W={};['wd','we'].forEach(g=>{const a=agg(g),b=agg(g,true);W[g]={a:a.s/a.n,b:b.s/b.n,g:(a.s/a.n)/(b.s/b.n)-1,gt:(a.t/a.n)/(b.t/b.n)-1,gatv:(a.s/a.t)/(b.s/b.t)-1,ta:a.t/a.n};});
 W.gap=W.we.g-W.wd.g;
 const pp=x=>(x>=0?'+':'−')+Math.abs(x*100).toFixed(1)+' 個百分點';
 const wcard=(l,v,g,pv,sub)=>{const [c,t]=lt(g);return `<div class="kpi"><span class="tag" style="align-self:flex-start">${l}</span><div class="v num">${fmt(v)}<small>元</small></div><div class="n num">${gh(g)}<span class="lt ${c}">${t}</span></div><div class="ly num">去年 ${fmt(pv)} 元・${sub}</div></div>`;};
@@ -34,8 +34,11 @@ document.getElementById('wk').innerHTML=[
 const weWorse=comp.filter(s=>s.w.gap<=-0.01), wdWorse=comp.filter(s=>s.w.gap>=0.01);
 const lostWe=comp.reduce((a,s)=>a+(s.w.we.a.s-s.w.we.b.s)*s.w.we.a.n,0), lostWd=comp.reduce((a,s)=>a+(s.w.wd.a.s-s.w.wd.b.s)*s.w.wd.a.n,0);
 const big=[...comp].sort((a,b)=>a.w.gap-b.w.gap).slice(0,3);
-const wtxt=`假日日均 ${gh(W.we.g)}、平日日均 ${gh(W.wd.g)}，假日掉得比平日多 <b>${Math.abs(W.gap*100).toFixed(1)} 個百分點</b>。假日只有 ${M.weN} 天，卻貢獻了 <b>${fmt(Math.abs(lostWe))}</b> 元的跌幅，佔總跌幅 ${(lostWe/(lostWe+lostWd)*100).toFixed(0)}%（平日 ${M.wdN} 天 ${fmt(Math.abs(lostWd))} 元）。假日的跌幅主要來自來客（${pc(W.we.gt)}），假日客單價 ${pc(W.we.gatv)}。${weWorse.length} 家假日掉得比較多，落差最大：${big.map(s=>`${s.code} ${s.name}（平日 ${pc(s.w.wd.g)}、假日 ${pc(s.w.we.g)}）`).join('、')}。${wdWorse.length?`反過來平日掉得比較多的有 ${wdWorse.map(s=>`${s.code} ${s.name}`).join('、')}。`:''}`;
-document.getElementById('wNote').innerHTML=wtxt;
+const dayDiff=M.wdN!==M.wdNly||M.weN!==M.weNly, calEff=T.d-(lostWe+lostWd);
+const wanS=x=>(x<0?'−':'+')+fmt(Math.abs(x)/1e4)+' 萬';
+const calTxt=dayDiff?`今年平日 ${M.wdN} 天、假日 ${M.weN} 天，去年 ${M.wdNly}／${M.weNly} 天；同店差額 ${wanS(T.d)}中，天數差異約佔 <b>${wanS(calEff)}</b>，以日均計的差額約 ${wanS(lostWe+lostWd)}。`:'';
+const wtxt=`假日日均 ${gh(W.we.g)}、平日日均 ${gh(W.wd.g)}，假日掉得比平日多 <b>${Math.abs(W.gap*100).toFixed(1)} 個百分點</b>。${dayDiff?'扣掉天數差異後，':''}假日 ${M.weN} 天貢獻了 <b>${fmt(Math.abs(lostWe))}</b> 元的跌幅，佔${dayDiff?'日均跌幅':'總跌幅'} ${(lostWe/(lostWe+lostWd)*100).toFixed(0)}%（平日 ${M.wdN} 天 ${fmt(Math.abs(lostWd))} 元）。假日的跌幅主要來自來客（${pc(W.we.gt)}），假日客單價 ${pc(W.we.gatv)}。${weWorse.length} 家假日掉得比較多，落差最大：${big.map(s=>`${s.code} ${s.name}（平日 ${pc(s.w.wd.g)}、假日 ${pc(s.w.we.g)}）`).join('、')}。${wdWorse.length?`反過來平日掉得比較多的有 ${wdWorse.map(s=>`${s.code} ${s.name}`).join('、')}。`:''}`;
+document.getElementById('wNote').innerHTML=wtxt+calTxt;
 const vals=comp.flatMap(s=>[s.w.wd.g,s.w.we.g]), lo=Math.min(-0.2,Math.floor(Math.min(...vals)*20)/20), hi=Math.max(0.05,Math.ceil(Math.max(...vals)*20)/20);
 const X=v=>(v-lo)/(hi-lo)*100;
 const ticks=[];for(let v=lo;v<=hi+1e-9;v+=0.05)ticks.push(+v.toFixed(2));
@@ -66,7 +69,8 @@ const tip=down.length&&!dec?`；仍有 ${down.length} 家衰退`:'';
 document.getElementById('lead').innerHTML=[
   `這個月${dec?'的問題是':'的成長主要來自'}<b>${CAUSE[mk]}</b>。`,
   `${comp.length} 家同店營業額${dec?'少':'多'}了 <b>${wanA(T.d)}</b>（${gh(T.g)}），其中約 ${wanA(T[mk])}來自${NM[mk]}${dec?'減少':'增加'}`,
-  weShare!=null&&weShare>0.5&&weKey==='we'?`，而且集中在假日，${M.weN} 個假日就佔${dec?'跌':'增'}幅 ${(weShare*100).toFixed(0)}%。`:'。',
+  weShare!=null&&weShare>0.5&&weKey==='we'?`，而且集中在假日，${dayDiff?'扣掉天數差異後，':''}${M.weN} 個假日就佔${dec?'跌':'增'}幅 ${(weShare*100).toFixed(0)}%。`:'。',
+  calTxt,
   offs.length?`${offs.map(k=>`${OFF[k]} ${gh(T[GK[k]])}`).join('、')}，${dec?'補回':'抵銷'} ${wanA(offs.reduce((a,k)=>a+T[k],0))}。`:'',
   kc?`品類上，${kc.k} ${gh(kc.g)}（${wan(kc.d)}）${dec?'拖累最多':'貢獻最多'}。`:'',
   `建議優先檢視差額最大的${focus.map(s=>s.name).join('、')}，三家合計佔總${dec?'跌':'增'}幅 ${(fShare*100).toFixed(0)}%${tip}。`,
@@ -74,7 +78,7 @@ document.getElementById('lead').innerHTML=[
 const dcard=(q,v,s)=>`<div class="ov-dc"><span class="q">${q}</span><span class="v num">${v}</span><span class="s num">${s}</span></div>`;
 document.getElementById('dcards').innerHTML=[
   dcard(dec?'問題出在哪？':'成長從哪來？',`${NM[mk]} ${gh(T[GK[mk]])}`,`約 ${wan(T[mk])}`+(offs.length?`；${offs.map(k=>`${NM[k]} ${gh(T[GK[k]])}`).join('、')} ${dec?'補回':'抵銷'} ${wanA(offs.reduce((a,k)=>a+T[k],0))}`:'')),
-  dcard(dec?'什麼時候掉最多？':'什麼時候成長最多？',weShare!=null?`${WKN[weKey]} ${((weKey==='we'?weShare:1-weShare)*100).toFixed(0)}%<span> 佔${dec?'跌':'增'}幅</span>`:`${WKN[weKey]} ${gh(W[weKey].g)}`,`假日日均 ${gh(W.we.g)}、平日 ${gh(W.wd.g)}，落差 ${Math.abs(W.gap*100).toFixed(1)} 個百分點`),
+  dcard(dec?'什麼時候掉最多？':'什麼時候成長最多？',weShare!=null?`${WKN[weKey]} ${((weKey==='we'?weShare:1-weShare)*100).toFixed(0)}%<span> 佔${dayDiff?'日均':''}${dec?'跌':'增'}幅</span>`:`${WKN[weKey]} ${gh(W[weKey].g)}`,`假日日均 ${gh(W.we.g)}、平日 ${gh(W.wd.g)}，落差 ${Math.abs(W.gap*100).toFixed(1)} 個百分點`),
   kc?dcard(dec?'哪個品類拖累？':'哪個品類帶動？',`${kc.k} ${gh(kc.g)}`,`差額 ${wan(kc.d)}`+(clsD[1]?`；其次 ${clsD[1].k} ${gh(clsD[1].g)}`:'')):'',
   dcard('先看哪幾家？',focus.map(s=>s.code.replace('ST','')).join('・'),`差額最大 3 家，合計佔${dec?'跌':'增'}幅 ${(fShare*100).toFixed(0)}%・衰退 ${down.length}、持平 ${flat.length}、成長 ${up.length} 家`)].join('');
 document.getElementById('xSub').textContent=`${comp.length} 家同店・依本期資料自動產生`;
@@ -134,7 +138,7 @@ renderC();
 document.getElementById('notes').innerHTML=[
   `範圍：實體門市 ${S.length} 家，不含網路商城。同期比較只用 ${comp.length} 家同店（今年、去年同期都有營業）${nw.length?`；${nw.map(s=>`${s.code} ${s.name}${s.opened?` ${s.opened} 開幕`:''}`).join('、')} 為新店，單獨列出今年數字`:''}。`,
   `KPI、各店比較與拆解：取自今年 erp、去年 10.100.99.72 的依結帳日期銷售統計表，同日期對齊（${M.start.slice(5).replace('-','/')} 對 ${M.lyStart.replace(/-/g,'/')}）。客單價＝營業額 ÷ 交易筆數；客單件數＝數量 ÷ 交易筆數；件單價＝營業額 ÷ 數量。`,
-  `平日／假日：週一～五為平日、週六日為假日，國定假日不另外區分（依星期判斷）。今年、去年各自依當天星期分組後比日均（今年平日 ${M.wdN} 天、假日 ${M.weN} 天；去年平日 ${M.wdNly} 天、假日 ${M.weNly} 天），不受同日期對齊時星期錯開的影響。落差 = 假日同期增減率 − 平日同期增減率（百分點）。`,
+  `平日／假日：週一～五為平日、週六日為假日，國定假日不另外區分（依星期判斷）。今年、去年各自依當天星期分組後比日均（今年平日 ${M.wdN} 天、假日 ${M.weN} 天；去年平日 ${M.wdNly} 天、假日 ${M.weNly} 天），不受同日期對齊時星期錯開的影響。合計的平日／假日同期同樣用日均。天數影響＝同店營業額差額 −（平日日均差 × 今年平日天數＋假日日均差 × 今年假日天數）。落差 = 假日同期增減率 − 平日同期增減率（百分點）。`,
   '拆解：營業額 = 交易筆數 × 客單件數 × 件單價，以對數拆解換算成元，三項加總等於營業額差額。燈號：±1% 以上為成長／衰退。',
   '大類同期：取自依小分類銷售統計表的銷售金額，依小分類代號首碼歸大類（1 圖書、2 文具、6 生活百貨、7 電腦3C，其餘歸未分類／其他）。大類下可展開中分類（沿用單店儀表板的中分類對照，對不到的歸「未對照中分類」）與小分類，依差額由小到大排列；今年或去年金額為 0 或負數時同期顯示「—」。未分類／其他含沖銷與調整，金額可能為負，不計算同期 %。小分類表與結帳日期表合計可能有少數差異，所以大類合計與 KPI 營業額略有不同。'+(M.recon?`本期差異：${M.recon}。`:''),
   '各店詳細分析（中分類衰退／成長、權責、每日營運）請點店名，開啟該店儀表板。'].map(x=>`<li>${x}</li>`).join('');
