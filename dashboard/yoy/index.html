@@ -629,6 +629,15 @@ function renderDecision(){
   const todo=[...TIP[main.k][neg?'d':'u']];
   if(neg&&main.k==='tx'&&a.atv>=b.atv)todo.push(`客單價 ${gHtml(g('atv'))}，進店的顧客買得沒有比較少，資源優先放在「把人帶進來」。`);
   if(Math.abs(g('sales'))<0.01)todo.unshift('整體持平（±1% 內），看下方中分類衰退與成長清單找局部問題。');
+  // 天數影響：今年與去年同日期區間的平日／假日天數不同時，拆出天數造成的差額
+  if(day==='all'){
+    const isWe=r=>{const [y,m,d]=r.date.split('/').map(Number),w=new Date(y,m-1,d).getDay();return w===0||w===6;};
+    const G=[false,true].map(we=>({c:pair.filter(r=>isWe(r)===we),p:lp.filter(r=>isWe(r)===we)}));
+    if(G.every(x=>x.c.length&&x.p.length)&&G.some(x=>x.c.length!==x.p.length)){
+      const adj=G.reduce((s,x)=>s+(sumBy(x.c,'sales')/x.c.length-sumBy(x.p,'sales')/x.p.length)*x.c.length,0);
+      v+=` 今年平日 ${G[0].c.length} 天、假日 ${G[1].c.length} 天，去年 ${G[0].p.length}／${G[1].p.length} 天；差額 ${sg(dS)} 元中，天數差異約佔 <b>${sg(dS-adj)}</b> 元，以日均計的差額約 ${sg(adj)} 元。`;
+    }
+  }
   document.getElementById('decVerdict').innerHTML=v;
   document.getElementById('decTodo').innerHTML=todo.map(t=>`<li>${t}</li>`).join('');
   document.getElementById('decFoot').innerHTML=`來源：今年與去年的依結帳日期銷售統計表，同日期對齊（例如 11/01 對 ${yy}/11/01）。拆解方式：營業額 = 交易筆數 × 客單件數 × 件單價，以對數拆解換算成元，三項加總等於營業額差額。燈號：±1% 以上為成長／衰退。`+(HAS_CAT?`平均折扣率 ${(discRate*100).toFixed(1)}%（今年小分類表）。`:'')+'建議是「要先去查的方向」，不是結論。';
