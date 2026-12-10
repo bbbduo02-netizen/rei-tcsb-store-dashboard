@@ -99,15 +99,44 @@ const CL=['圖書','文具','生活百貨','電腦3C'], cc={},cp={};
 comp.forEach(s=>{Object.entries(s.cls).forEach(([k,v])=>cc[k]=(cc[k]||0)+v);Object.entries(s.clsPrev||{}).forEach(([k,v])=>cp[k]=(cp[k]||0)+v);});
 const ks=[...CL,...Object.keys({...cc,...cp}).filter(k=>!CL.includes(k))];
 const totC=ks.reduce((a,k)=>a+(cc[k]||0),0), totP=ks.reduce((a,k)=>a+(cp[k]||0),0);
-document.getElementById('cls').innerHTML=`<thead><tr><th>大類</th><th>今年</th><th>去年同期</th><th>差額</th><th>同期</th><th>佔今年</th>${comp.map(s=>`<th>${s.code}</th>`).join('')}</tr></thead><tbody>`+
-  ks.map(k=>{const c=cc[k]||0,p=cp[k]||0;return `<tr><td>${k}</td><td>${fmt(c)}</td><td>${fmt(p)}</td><td>${cell(cols[3],{x:{d:c-p}})}</td><td>${gh(p>0&&c>0?c/p-1:null)}</td><td>${(c/totC*100).toFixed(1)}%</td>${comp.map(s=>{const a=s.cls[k]||0,b=(s.clsPrev||{})[k]||0;return `<td>${gh(b>0&&a>0?a/b-1:null)}</td>`;}).join('')}</tr>`;}).join('')+
-  `</tbody><tfoot><tr><td>合計</td><td>${fmt(totC)}</td><td>${fmt(totP)}</td><td>${cell(cols[3],{x:{d:totC-totP}})}</td><td>${gh(totC/totP-1)}</td><td>100%</td>${comp.map(()=>'<td></td>').join('')}</tr></tfoot>`;
+// 大類 → 中分類 → 小分類（可收合）；中、小分類依差額排序，衰退最多在上
+const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CAT=M.cat||{}, add=(o,k,v)=>o[k]=(o[k]||0)+v;
+const node=(key,code,name)=>({key,code,name,c:0,p:0,sc:{},sp:{},kids:{}});
+const tree={}; ks.forEach(k=>tree[k]=node(k,'',k));
+comp.forEach(s=>[['sm','c','sc'],['smPrev','p','sp']].forEach(([src,tot,by])=>Object.entries(s[src]||{}).forEach(([code,v])=>{
+  const big={'1':'圖書','2':'文具','6':'生活百貨','7':'電腦3C'}[code[0]]||'未分類／其他', [nm,mk]=CAT[code]||[code,''];
+  const i=mk.indexOf('_'), mc=i>0?mk.slice(0,i):'', mn=i>0?mk.slice(i+1):(mk||'未對照中分類');
+  const B=tree[big]; if(!B)return;
+  const m=B.kids[mk]||(B.kids[mk]=node(big+'|'+mk,mc,mn)), l=m.kids[code]||(m.kids[code]=node(m.key+'|'+code,code,nm));
+  [m,l].forEach(n=>{n[tot]+=v;add(n[by],s.code,v);});
+})));
+ks.forEach(k=>{const B=tree[k];B.c=cc[k]||0;B.p=cp[k]||0;comp.forEach(s=>{B.sc[s.code]=s.cls[k]||0;B.sp[s.code]=(s.clsPrev||{})[k]||0;});});
+const kids=n=>Object.values(n.kids).sort((a,b)=>(a.c-a.p)-(b.c-b.p)||a.key.localeCompare(b.key));
+const open=new Set(), allKeys=[]; ks.forEach(k=>{if(!kids(tree[k]).length)return;allKeys.push(k);kids(tree[k]).forEach(m=>allKeys.push(m.key));});
+function clsRow(n,lv){
+  const has=lv<2&&Object.keys(n.kids).length>0, o=open.has(n.key);
+  const tg=has?`<button class="tg" type="button" data-k="${esc(n.key)}" aria-expanded="${o}" aria-label="${o?'收合':'展開'} ${esc(n.name)}">${o?'−':'＋'}</button>`:'<span class="tgs"></span>';
+  return `<tr class="ov-lv${lv}"><td>${tg}${n.code?`<span class="ov-code">${n.code}</span>`:''}${esc(n.name)}</td><td>${fmt(n.c)}</td><td>${fmt(n.p)}</td><td>${cell(cols[3],{x:{d:n.c-n.p}})}</td><td>${gh(n.p>0&&n.c>0?n.c/n.p-1:null)}</td><td>${(n.c/totC*100).toFixed(1)}%</td>${comp.map(s=>{const a=n.sc[s.code]||0,b=n.sp[s.code]||0;return `<td>${gh(b>0&&a>0?a/b-1:null)}</td>`;}).join('')}</tr>`+
+    (has&&o?kids(n).map(x=>clsRow(x,lv+1)).join(''):'');
+}
+const clsBtn=document.getElementById('clsAll');
+function renderC(){
+  document.getElementById('cls').innerHTML=`<thead><tr><th>${allKeys.length?'大類 → 中分類 → 小分類':'大類'}</th><th>今年</th><th>去年同期</th><th>差額</th><th>同期</th><th>佔今年</th>${comp.map(s=>`<th>${s.code}</th>`).join('')}</tr></thead><tbody>`+
+    ks.map(k=>clsRow(tree[k],0)).join('')+
+    `</tbody><tfoot><tr><td>合計</td><td>${fmt(totC)}</td><td>${fmt(totP)}</td><td>${cell(cols[3],{x:{d:totC-totP}})}</td><td>${gh(totC/totP-1)}</td><td>100%</td>${comp.map(()=>'<td></td>').join('')}</tr></tfoot>`;
+  clsBtn.hidden=!allKeys.length; clsBtn.textContent=open.size===allKeys.length?'全部收合，只看大類':'全部展開到小分類';
+}
+document.getElementById('cls').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;open.has(k)?open.delete(k):open.add(k);renderC();
+  const n=[...document.querySelectorAll('#cls button[data-k]')].find(x=>x.dataset.k===k);if(n)n.focus({preventScroll:true});});
+clsBtn.addEventListener('click',()=>{if(open.size===allKeys.length)open.clear();else allKeys.forEach(k=>open.add(k));renderC();});
+renderC();
 document.getElementById('notes').innerHTML=[
   `範圍：實體門市 ${S.length} 家，不含網路商城。同期比較只用 ${comp.length} 家同店（今年、去年同期都有營業）${nw.length?`；${nw.map(s=>`${s.code} ${s.name}${s.opened?` ${s.opened} 開幕`:''}`).join('、')} 為新店，單獨列出今年數字`:''}。`,
   `KPI、各店比較與拆解：取自今年 erp、去年 10.100.99.72 的依結帳日期銷售統計表，同日期對齊（${M.start.slice(5).replace('-','/')} 對 ${M.lyStart.replace(/-/g,'/')}）。客單價＝營業額 ÷ 交易筆數；客單件數＝數量 ÷ 交易筆數；件單價＝營業額 ÷ 數量。`,
   `平日／假日：週一～五為平日、週六日為假日，國定假日不另外區分（依星期判斷）。今年、去年各自依當天星期分組後比日均（今年平日 ${M.wdN} 天、假日 ${M.weN} 天；去年平日 ${M.wdNly} 天、假日 ${M.weNly} 天），不受同日期對齊時星期錯開的影響。落差 = 假日同期增減率 − 平日同期增減率（百分點）。`,
   '拆解：營業額 = 交易筆數 × 客單件數 × 件單價，以對數拆解換算成元，三項加總等於營業額差額。燈號：±1% 以上為成長／衰退。',
-  '大類同期：取自依小分類銷售統計表的銷售金額，依小分類代號首碼歸大類（1 圖書、2 文具、6 生活百貨、7 電腦3C，其餘歸未分類／其他）。未分類／其他含沖銷與調整，金額可能為負，不計算同期 %。小分類表與結帳日期表合計可能有少數差異，所以大類合計與 KPI 營業額略有不同。'+(M.recon?`本期差異：${M.recon}。`:''),
+  '大類同期：取自依小分類銷售統計表的銷售金額，依小分類代號首碼歸大類（1 圖書、2 文具、6 生活百貨、7 電腦3C，其餘歸未分類／其他）。大類下可展開中分類（沿用單店儀表板的中分類對照，對不到的歸「未對照中分類」）與小分類，依差額由小到大排列；今年或去年金額為 0 或負數時同期顯示「—」。未分類／其他含沖銷與調整，金額可能為負，不計算同期 %。小分類表與結帳日期表合計可能有少數差異，所以大類合計與 KPI 營業額略有不同。'+(M.recon?`本期差異：${M.recon}。`:''),
   '各店詳細分析（中分類衰退／成長、權責、每日營運）請點店名，開啟該店儀表板。'].map(x=>`<li>${x}</li>`).join('');
 document.getElementById('mTag').textContent=`實體門市 ${S.length} 家`;
 document.getElementById('mMeta').textContent=`資料期間 ${M.label}・同期比較為 ${comp.length} 家同店，同日期對齊 ${M.lyLabel}・不含網路商城`;

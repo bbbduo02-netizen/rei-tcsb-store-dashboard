@@ -201,6 +201,22 @@ def cats(p):
         c = CL.get(str(r[0]).zfill(4)[0], '未分類／其他'); out[c] = out.get(c, 0) + float(r[si] or 0)
     return out
 
+def smalls(p):
+    """小分類代號 → [名稱, 金額]（總覽大類表的中分類／小分類階層用）"""
+    rows = openpyxl_rows(p)
+    h = next(i for i, r in enumerate(rows) if r and r[0] in ('小分類代號', '小分類編號')); H = list(rows[h])
+    si = H.index('銷售金額') if '銷售金額' in H else H.index('銷貨金額'); out = {}
+    for r in rows[h + 1:]:
+        if not r or r[0] in (None, '合計'): continue
+        c = str(r[0]).zfill(4)
+        out.setdefault(c, [str(r[1] or c), 0])[1] += float(r[si] or 0)
+    return out
+
+def catmap():
+    """單店儀表板內建的中分類對照：小分類代號 → [小分類名稱, '中分類代號_名稱']"""
+    t = DASH.read_text(encoding='utf8'); i = t.index('const CATMAP=') + len('const CATMAP=')
+    return json.JSONDecoder().raw_decode(t[i:])[0]
+
 def cmd_overview(a):
     s, e, ls, le, work = period(a)
     links = json.loads(pathlib.Path(a.links).read_text(encoding='utf8')) if a.links else {}
@@ -209,6 +225,11 @@ def cmd_overview(a):
         for r in S: r['url'] = links.get(r['code'][2:], r.get('url', '#'))
         return build_overview(s, work, S, M)
     S, recon = [], []
+    names = {}
+    def sm_of(p):
+        o = smalls(p)
+        for c, (n, _) in o.items(): names.setdefault(c, n)
+        return {c: v for c, (_, v) in o.items()}
     wdN = weN = wdNly = weNly = 0
     for st in CONF:
         D = work / 'data' / f'ST{st["code"]}'
@@ -229,12 +250,13 @@ def cmd_overview(a):
                 o[g]['n'] += 1
             return o
         rec = dict(code='ST' + st['code'], name=st['name'], opened=st.get('opened'), url=links.get(st['code'], '#'),
-                   cur=A, days=len(keys), cls=cats(cf) if cf.exists() else {}, dt=split(cur, False))
+                   cur=A, days=len(keys), cls=cats(cf) if cf.exists() else {}, sm=sm_of(cf) if cf.exists() else {}, dt=split(cur, False))
         lcf = D / f'小分類_ST{st["code"]}_{tag(ls, le)}.xlsx'
         if not new:
             rec['prev'] = {x: sum(ly[minus_year(k)][x] for k in keys) for x in 'stq'}
             rec['dtPrev'] = split(ly, True)
             rec['clsPrev'] = cats(lcf) if lcf.exists() else None
+            rec['smPrev'] = sm_of(lcf) if lcf.exists() else None
             wdN, weN = rec['dt']['wd']['n'], rec['dt']['we']['n']
             wdNly = sum(1 for k in keys if minus_year(k).weekday() < 5); weNly = len(keys) - wdNly
         S.append(rec)
@@ -244,6 +266,8 @@ def cmd_overview(a):
                 if v: recon.append(f'ST{st["code"]} {lab} {v:+,} 元')
     M = dict(start=str(s), end=str(e), lyStart=str(ls), lyEnd=str(le), label=label(s, e), lyLabel=f'{ls:%Y/%m/%d} – {le:%m/%d}',
              wdN=wdN, weN=weN, wdNly=wdNly, weNly=weNly, recon='、'.join(recon))
+    cm = catmap()
+    M['cat'] = {c: cm.get(c, [n, '']) for c, n in sorted(names.items())}   # 對不到中分類的第二欄留空
     (work / 'out').mkdir(parents=True, exist_ok=True)
     (work / 'out' / 'overview_data.json').write_text(json.dumps(dict(S=S, M=M), ensure_ascii=False), encoding='utf8')
     build_overview(s, work, S, M)

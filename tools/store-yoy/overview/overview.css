@@ -1,5 +1,15 @@
 <style>
 /* 總覽頁補充 */
+#cls thead th{cursor:default}
+#cls th:first-child,#cls td:first-child{position:sticky;left:0;z-index:1;background:var(--background-off-white);border-right:1px solid var(--rule-line);white-space:nowrap}
+@media (max-width:700px){#cls th:first-child,#cls td:first-child{white-space:normal;min-width:11em;max-width:11em}}
+#cls tr.ov-lv0 td{font-weight:700}
+#cls tr.ov-lv1 td:first-child{padding-left:22px}
+#cls tr.ov-lv2 td{color:var(--text-secondary)}
+#cls tr.ov-lv2 td:first-child{padding-left:40px}
+.ov-code{margin-right:6px;font-size:11px;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+.ov-more{margin-top:var(--space-4);align-self:center}
+.ov-more[hidden]{display:none}
 .ov-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media (max-width:1000px){.ov-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:560px){.ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
