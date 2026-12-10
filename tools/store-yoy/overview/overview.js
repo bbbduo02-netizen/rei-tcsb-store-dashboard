@@ -37,7 +37,8 @@ const big=[...comp].sort((a,b)=>a.w.gap-b.w.gap).slice(0,3);
 const dayDiff=M.wdN!==M.wdNly||M.weN!==M.weNly, calEff=T.d-(lostWe+lostWd);
 const wanS=x=>(x<0?'−':'+')+fmt(Math.abs(x)/1e4)+' 萬';
 const calTxt=dayDiff?`今年平日 ${M.wdN} 天、假日 ${M.weN} 天，去年 ${M.wdNly}／${M.weNly} 天；同店差額 ${wanS(T.d)}中，天數差異約佔 <b>${wanS(calEff)}</b>，以日均計的差額約 ${wanS(lostWe+lostWd)}。`:'';
-const wtxt=`假日日均 ${gh(W.we.g)}、平日日均 ${gh(W.wd.g)}，假日掉得比平日多 <b>${Math.abs(W.gap*100).toFixed(1)} 個百分點</b>。${dayDiff?'扣掉天數差異後，':''}假日 ${M.weN} 天貢獻了 <b>${fmt(Math.abs(lostWe))}</b> 元的跌幅，佔${dayDiff?'日均跌幅':'總跌幅'} ${(lostWe/(lostWe+lostWd)*100).toFixed(0)}%（平日 ${M.wdN} 天 ${fmt(Math.abs(lostWd))} 元）。假日的跌幅主要來自來客（${pc(W.we.gt)}），假日客單價 ${pc(W.we.gatv)}。${weWorse.length} 家假日掉得比較多，落差最大：${big.map(s=>`${s.code} ${s.name}（平日 ${pc(s.w.wd.g)}、假日 ${pc(s.w.we.g)}）`).join('、')}。${wdWorse.length?`反過來平日掉得比較多的有 ${wdWorse.map(s=>`${s.code} ${s.name}`).join('、')}。`:''}`;
+const sameDown=lostWe<0&&lostWd<0, chg=x=>`${x<0?'少':'多'} <b>${fmt(Math.abs(x))}</b> 元`;
+const wtxt=`假日日均 ${gh(W.we.g)}、平日日均 ${gh(W.wd.g)}，${W.gap<0?'假日':'平日'}表現比${W.gap<0?'平日':'假日'}弱 <b>${Math.abs(W.gap*100).toFixed(1)} 個百分點</b>。${dayDiff?'扣掉天數差異後，':''}假日 ${M.weN} 天合計比去年${chg(lostWe)}，平日 ${M.wdN} 天合計${chg(lostWd)}${sameDown?`，假日佔總跌幅 ${(lostWe/(lostWe+lostWd)*100).toFixed(0)}%`:''}。假日來客 ${pc(W.we.gt)}、客單價 ${pc(W.we.gatv)}。${weWorse.length} 家假日表現比平日弱，落差最大：${big.map(s=>`${s.code} ${s.name}（平日 ${pc(s.w.wd.g)}、假日 ${pc(s.w.we.g)}）`).join('、')}。${wdWorse.length?`平日表現比假日弱的有 ${wdWorse.map(s=>`${s.code} ${s.name}`).join('、')}。`:''}`;
 document.getElementById('wNote').innerHTML=wtxt+calTxt;
 const vals=comp.flatMap(s=>[s.w.wd.g,s.w.we.g]), lo=Math.min(-0.2,Math.floor(Math.min(...vals)*20)/20), hi=Math.max(0.05,Math.ceil(Math.max(...vals)*20)/20);
 const X=v=>(v-lo)/(hi-lo)*100;
@@ -65,22 +66,26 @@ const kc=clsD[0], weShare=(lostWe<0&&lostWd<0)||(lostWe>0&&lostWd>0)?lostWe/(los
 const weKey=dec?(W.we.g<W.wd.g?'we':'wd'):(W.we.g>W.wd.g?'we':'wd'), WKN={we:'假日',wd:'平日'};
 const focus=[...comp].sort((a,b)=>dec?a.x.d-b.x.d:b.x.d-a.x.d).slice(0,3);
 const fShare=focus.reduce((a,s)=>a+s.x.d,0)/T.d;
+const isFlat=Math.abs(T.g)<0.01, shareOk=!isFlat&&fShare>0&&fShare<=1;
+const sum4=clsD.reduce((a,k)=>a+k.d,0), base4=['圖書','文具','生活百貨','電腦3C'].reduce((a,k)=>a+(c0[k]||0),0);
+const forces=['price','tx','upt'].map(k=>`${NM[k]} ${gh(T[GK[k]])}（${wan(T[k])}）`).join('、');
 const tip=down.length&&!dec?`；仍有 ${down.length} 家衰退`:'';
 document.getElementById('lead').innerHTML=[
-  `這個月${dec?'的問題是':'的成長主要來自'}<b>${CAUSE[mk]}</b>。`,
-  `${comp.length} 家同店營業額${dec?'少':'多'}了 <b>${wanA(T.d)}</b>（${gh(T.g)}），其中約 ${wanA(T[mk])}來自${NM[mk]}${dec?'減少':'增加'}`,
-  weShare!=null&&weShare>0.5&&weKey==='we'?`，而且集中在假日，${dayDiff?'扣掉天數差異後，':''}${M.weN} 個假日就佔${dec?'跌':'增'}幅 ${(weShare*100).toFixed(0)}%。`:'。',
+  isFlat?`本期 ${comp.length} 家同店營業額<b>與去年持平</b>（${gh(T.g)}，${wan(T.d)}）。三個因素互相抵銷：${forces}。`:`本期${dec?'的問題是':'的成長主要來自'}<b>${CAUSE[mk]}</b>。`,
+  isFlat?'':`${comp.length} 家同店營業額${dec?'少':'多'}了 <b>${wanA(T.d)}</b>（${gh(T.g)}），其中約 ${wanA(T[mk])}來自${NM[mk]}${dec?'減少':'增加'}`,
+  isFlat?'':weShare!=null&&weShare>0.5&&weKey==='we'?`，而且集中在假日，${dayDiff?'扣掉天數差異後，':''}${M.weN} 個假日就佔${dec?'跌':'增'}幅 ${(weShare*100).toFixed(0)}%。`:'。',
   calTxt,
-  offs.length?`${offs.map(k=>`${OFF[k]} ${gh(T[GK[k]])}`).join('、')}，${dec?'補回':'抵銷'} ${wanA(offs.reduce((a,k)=>a+T[k],0))}。`:'',
+  !isFlat&&offs.length?`${offs.map(k=>`${OFF[k]} ${gh(T[GK[k]])}`).join('、')}，${dec?'補回':'抵銷'} ${wanA(offs.reduce((a,k)=>a+T[k],0))}。`:'',
+  (sum4<0)!==dec&&base4?`留意：圖書、文具、生活百貨、電腦3C 四大類合計其實 <b>${wan(sum4)}</b>（${gh(sum4/base4)}），總額的差距來自「未分類／其他」。`:'',
   kc?`品類上，${kc.k} ${gh(kc.g)}（${wan(kc.d)}）${dec?'拖累最多':'貢獻最多'}。`:'',
-  `建議優先檢視差額最大的${focus.map(s=>s.name).join('、')}，三家合計佔總${dec?'跌':'增'}幅 ${(fShare*100).toFixed(0)}%${tip}。`,
+  isFlat?`建議優先檢視減少最多的${[...comp].sort((a,b)=>a.x.d-b.x.d).slice(0,3).map(s=>s.name).join('、')}；衰退 ${down.length}、持平 ${flat.length}、成長 ${up.length} 家。`:`建議優先檢視差額最大的${focus.map(s=>s.name).join('、')}${shareOk?`，三家合計佔總${dec?'跌':'增'}幅 ${(fShare*100).toFixed(0)}%`:''}${tip}。`,
   nw.length?`新店${nw.map(s=>s.name).join('、')}沒有完整去年同期，不計入同店合計。`:''].join('');
 const dcard=(q,v,s)=>`<div class="ov-dc"><span class="q">${q}</span><span class="v num">${v}</span><span class="s num">${s}</span></div>`;
 document.getElementById('dcards').innerHTML=[
-  dcard(dec?'問題出在哪？':'成長從哪來？',`${NM[mk]} ${gh(T[GK[mk]])}`,`約 ${wan(T[mk])}`+(offs.length?`；${offs.map(k=>`${NM[k]} ${gh(T[GK[k]])}`).join('、')} ${dec?'補回':'抵銷'} ${wanA(offs.reduce((a,k)=>a+T[k],0))}`:'')),
-  dcard(dec?'什麼時候掉最多？':'什麼時候成長最多？',weShare!=null?`${WKN[weKey]} ${((weKey==='we'?weShare:1-weShare)*100).toFixed(0)}%<span> 佔${dayDiff?'日均':''}${dec?'跌':'增'}幅</span>`:`${WKN[weKey]} ${gh(W[weKey].g)}`,`假日日均 ${gh(W.we.g)}、平日 ${gh(W.wd.g)}，落差 ${Math.abs(W.gap*100).toFixed(1)} 個百分點`),
+  dcard(isFlat?'最大的推力？':dec?'問題出在哪？':'成長從哪來？',`${NM[mk]} ${gh(T[GK[mk]])}`,`約 ${wan(T[mk])}`+(offs.length?`；${offs.map(k=>`${NM[k]} ${gh(T[GK[k]])}`).join('、')} ${dec?'補回':'抵銷'} ${wanA(offs.reduce((a,k)=>a+T[k],0))}`:'')),
+  dcard(isFlat?'平日或假日？':dec?'什麼時候掉最多？':'什麼時候成長最多？',weShare!=null?`${WKN[weKey]} ${((weKey==='we'?weShare:1-weShare)*100).toFixed(0)}%<span> 佔${dayDiff?'日均':''}${dec?'跌':'增'}幅</span>`:`${WKN[weKey]} ${gh(W[weKey].g)}`,`假日日均 ${gh(W.we.g)}、平日 ${gh(W.wd.g)}，落差 ${Math.abs(W.gap*100).toFixed(1)} 個百分點`),
   kc?dcard(dec?'哪個品類拖累？':'哪個品類帶動？',`${kc.k} ${gh(kc.g)}`,`差額 ${wan(kc.d)}`+(clsD[1]?`；其次 ${clsD[1].k} ${gh(clsD[1].g)}`:'')):'',
-  dcard('先看哪幾家？',focus.map(s=>s.code.replace('ST','')).join('・'),`差額最大 3 家，合計佔${dec?'跌':'增'}幅 ${(fShare*100).toFixed(0)}%・衰退 ${down.length}、持平 ${flat.length}、成長 ${up.length} 家`)].join('');
+  dcard('先看哪幾家？',(isFlat?[...comp].sort((a,b)=>a.x.d-b.x.d).slice(0,3):focus).map(s=>s.code.replace('ST','')).join('・'),`${isFlat?'減少最多 3 家':'差額最大 3 家'}${shareOk?`，合計佔${dec?'跌':'增'}幅 ${(fShare*100).toFixed(0)}%`:''}・衰退 ${down.length}、持平 ${flat.length}、成長 ${up.length} 家`)].join('');
 document.getElementById('xSub').textContent=`${comp.length} 家同店・依本期資料自動產生`;
 // 表格
 const cols=[['門市',s=>s.code,null],['營業額',s=>s.cur.s,'n'],['去年同期',s=>s.prev?s.prev.s:null,'n'],['差額',s=>s.x?s.x.d:null,'d'],['營業額同期',s=>s.x?s.x.g:null,'g'],['來客',s=>s.x?s.x.gt:null,'g'],['客單價',s=>s.x?s.x.gatv:null,'g'],['客單件數',s=>s.x?s.x.gupt:null,'g'],['件單價',s=>s.x?s.x.gprice:null,'g'],['主因',s=>s.x?NM[mainOf(s.x)]:'',null]];
